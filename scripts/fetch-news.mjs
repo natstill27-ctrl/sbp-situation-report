@@ -1,6 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  enrichItemsWithImages,
+  isGoogleNewsUrl,
+  sanitizeArticleImageUrl,
+} from './newsImageResolver.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -74,15 +79,29 @@ const SUPPLEMENTARY_FEEDS = [
   { sourceName: 'The Active', url: 'https://theactive.thaipbs.or.th/feed/' },
 ];
 
+const WP_SUPPLEMENTARY_FEEDS = [
+  {
+    sourceName: 'เดลินิวส์',
+    url: 'https://www.dailynews.co.th/wp-json/wp/v2/news?per_page=40&_embed=wp:featuredmedia',
+  },
+  {
+    sourceName: 'ไทยโพสต์',
+    url: 'https://www.thaipost.net/wp-json/wp/v2/posts?per_page=30&_embed=wp:featuredmedia',
+  },
+];
+
 function sanitizeHttpsImageUrl(rawUrl) {
+  return sanitizeArticleImageUrl(rawUrl);
+}
+
+function isDirectHttpsUrl(rawUrl) {
   const clean = String(rawUrl || '').trim();
-  if (!clean) return '';
+  if (!clean) return false;
   try {
     const parsed = new URL(clean);
-    if (parsed.protocol !== 'https:') return '';
-    return parsed.href;
+    return parsed.protocol === 'https:' && !isGoogleNewsUrl(parsed.href);
   } catch {
-    return '';
+    return false;
   }
 }
 
@@ -320,6 +339,44 @@ async function fetchDirectRss({ sourceName, url }) {
   });
 }
 
+async function fetchWpJsonFeed({ sourceName, url }) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return [];
+  const posts = await res.json();
+  if (!Array.isArray(posts)) return [];
+  return posts.map((p) => {
+    const title = decodeHtmlEntities(p?.title?.rendered || '');
+    const fullContent = decodeHtmlEntities(p?.content?.rendered || '');
+    const excerpt = decodeHtmlEntities(p?.excerpt?.rendered || '')
+      .replace(/\[…\]|\[\.\.\.\]/g, '')
+      .trim();
+    const rawLead = (excerpt.length >= 40 ? excerpt : fullContent).slice(0, 900).trim();
+    const rawDate = String(p?.date_gmt || p?.date || '');
+    const isoDate = rawDate
+      ? new Date(rawDate.endsWith('Z') ? rawDate : `${rawDate}Z`).toISOString()
+      : new Date().toISOString();
+    const media = p?._embedded?.['wp:featuredmedia']?.[0];
+    const rawImg =
+      media?.media_details?.sizes?.medium_large?.source_url ||
+      media?.media_details?.sizes?.large?.source_url ||
+      media?.source_url ||
+      p?.yoast_head_json?.og_image?.[0]?.url ||
+      '';
+    const imageUrl = sanitizeHttpsImageUrl(rawImg);
+    return {
+      title,
+      summary: rawLead && rawLead !== title ? rawLead : title,
+      link: String(p?.link || '').trim(),
+      sourceName,
+      publishedAt: isoDate,
+      ...(imageUrl ? { imageUrl } : {}),
+    };
+  });
+}
+
 async function fetchSouthpeaceOfficial({ label, url, hintCategory }) {
   const res = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0' },
@@ -440,6 +497,16 @@ async function main() {
     }
   }
 
+  for (const wpDef of WP_SUPPLEMENTARY_FEEDS) {
+    try {
+      const items = await fetchWpJsonFeed(wpDef);
+      allCandidates.push(...items);
+      console.log(`Fetched ${items.length} WP REST items from [${wpDef.sourceName}]`);
+    } catch (err) {
+      console.warn(`Warning WP REST [${wpDef.sourceName}]:`, err.message);
+    }
+  }
+
   const nowMs = Date.now();
   const minMs = nowMs - WINDOW_HOURS * 60 * 60 * 1000;
   const stats = {
@@ -514,9 +581,19 @@ async function main() {
         accepted[dupIdx] = {
           ...item,
           ...(!item.imageUrl && ex.imageUrl ? { imageUrl: ex.imageUrl } : {}),
+          ...(isGoogleNewsUrl(item.link) && isDirectHttpsUrl(ex.link) ? { link: ex.link } : {}),
         };
-      } else if (!ex.imageUrl && item.imageUrl) {
-        accepted[dupIdx] = { ...ex, imageUrl: item.imageUrl };
+      } else {
+        let updated = ex;
+        if (!ex.imageUrl && item.imageUrl) {
+          updated = { ...updated, imageUrl: item.imageUrl };
+        }
+        if (isGoogleNewsUrl(ex.link) && isDirectHttpsUrl(item.link)) {
+          updated = { ...updated, link: item.link };
+        }
+        if (updated !== ex) {
+          accepted[dupIdx] = updated;
+        }
       }
       continue;
     }
@@ -526,27 +603,50 @@ async function main() {
   const carriedItems = await loadExistingCuratedItems(nowMs, minMs);
   let carriedAdded = 0;
   let carriedImagesBackfilled = 0;
+  let carriedLinksBackfilled = 0;
   for (const prev of carriedItems) {
     const matchIdx = accepted.findIndex(
       (ex) => ex.id === prev.id || isNearDuplicate(ex.title, prev.title)
     );
     if (matchIdx >= 0) {
-      if (!accepted[matchIdx].imageUrl && prev.imageUrl) {
-        accepted[matchIdx] = { ...accepted[matchIdx], imageUrl: prev.imageUrl };
+      const current = accepted[matchIdx];
+      let updated = current;
+      if (!current.imageUrl && prev.imageUrl) {
+        updated = { ...updated, imageUrl: prev.imageUrl };
         carriedImagesBackfilled++;
+      }
+      if (isGoogleNewsUrl(current.link) && isDirectHttpsUrl(prev.link)) {
+        updated = { ...updated, link: prev.link };
+        carriedLinksBackfilled++;
+      }
+      if (updated !== current) {
+        accepted[matchIdx] = updated;
       }
       continue;
     }
     accepted.push(prev);
     carriedAdded++;
   }
-  if (carriedAdded > 0 || carriedImagesBackfilled > 0) {
+  if (carriedAdded > 0 || carriedImagesBackfilled > 0 || carriedLinksBackfilled > 0) {
     console.log(
-      `Carried over ${carriedAdded} archived items (backfilled ${carriedImagesBackfilled} images) within 30-day window`
+      `Carried over ${carriedAdded} archived items (backfilled ${carriedImagesBackfilled} images, ${carriedLinksBackfilled} direct links) within 30-day window`
     );
   }
 
   accepted.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+
+  const enrichStats = await enrichItemsWithImages(accepted, {
+    concurrency: 5,
+    maxItems: 220,
+    maxGnewsDecodes: 35,
+    gnewsDelayMs: 1000,
+    budgetMs: 90_000,
+  });
+  const totalWithImages = accepted.filter((item) => Boolean(item.imageUrl)).length;
+  console.log(
+    `Image enrichment summary: attempted=${enrichStats.attempted}, decodedLinks=${enrichStats.resolvedUrls}, imagesFound=${enrichStats.imagesFound}, skippedBudget=${enrichStats.skippedBudget}, rateLimited=${enrichStats.rateLimited}, totalWithImages=${totalWithImages}/${accepted.length}`
+  );
+
   stats.acceptedCount = accepted.length;
 
   const feedPayload = {
