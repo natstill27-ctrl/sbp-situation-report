@@ -4710,3 +4710,225 @@ html.high-contrast .w56-seg-btn.active {
     justify-content: center;
   }
 }
+
+/* ============================================================================
+ * Compact Unified Situation Map Bar & Floating Basemap Control
+ * ========================================================================== */
+.unified-map-card {
+  border-top: 4px solid var(--gov-navy-800);
+  padding: 0.95rem 1rem 0.85rem;
+}
+
+.unified-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.unified-layer-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+  margin-bottom: 0.75rem;
+}
+
+.unified-layer-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.unified-layer-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border-color);
+  margin: 0 0.1rem;
+}
+
+.unified-layer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.unified-layer-chip:hover {
+  background: var(--bg-card);
+  border-color: var(--gov-navy-800);
+}
+
+.unified-layer-chip.active {
+  background: var(--info-bg);
+  border-color: var(--gov-navy-800);
+  color: var(--gov-navy-800);
+}
+
+.unified-layer-chip.type-ipb.active {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.unified-layer-chip.type-watch.active {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.unified-layer-chip.type-boundary.active {
+  background: var(--bg-card);
+  border-color: var(--gov-navy-800);
+  color: var(--gov-navy-800);
+  box-shadow: inset 0 0 0 1px rgba(29, 91, 184, 0.25);
+}
+
+.unified-layer-chip.is-empty {
+  opacity: 0.62;
+  background: var(--bg-subtle);
+  border-color: var(--border-light);
+  color: var(--text-muted);
+}
+
+.unified-layer-chip.is-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+  background: var(--bg-page);
+  border-color: var(--border-light);
+  color: var(--text-muted);
+}
+
+.unified-chip-count {
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 0.04rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+html.theme-dark .unified-chip-count {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.unified-chip-check {
+  opacity: 0.9;
+}
+
+html.high-contrast .unified-layer-chip.active {
+  background: #141414;
+  border-color: #ffff00;
+  color: #ffff00;
+}
+
+.unified-layer-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.unified-filter-grid-4 {
+  display: grid;
+  grid-template-columns: 1.55fr repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  align-items: end;
+  margin-bottom: 0.75rem;
+}
+
+.unified-map-stage {
+  position: relative;
+}
+
+.unified-basemap-float {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--w56-chrome-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(8px);
+}
+
+.unified-basemap-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.28rem 0.62rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.unified-basemap-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-subtle);
+}
+
+.unified-basemap-btn.active {
+  background: var(--gov-navy-800);
+  color: #ffffff;
+}
+
+html.theme-dark .unified-basemap-btn.active {
+  color: #0e1726;
+}
+
+html.high-contrast .unified-basemap-btn.active {
+  background: #ffff00;
+  color: #000000;
+}
+
+@media (max-width: 960px) {
+  .unified-filter-grid-4 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .unified-layer-sep {
+    display: none;
+  }
+  .unified-layer-right {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .unified-filter-grid-4 {
+    grid-template-columns: 1fr;
+  }
+  .unified-basemap-float {
+    top: 8px;
+    right: 8px;
+  }
+  .unified-basemap-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.74rem;
+  }
+}

@@ -723,14 +723,15 @@ export function App() {
                 {effectiveTab === 'unified-map' && (
                   <UnifiedSituationMapPage
                     settings={settings}
-                    dailyLogs={dailyLogs}
                     incidents={incidents}
                     watchAlerts={watchAlerts}
-                    staffUnlocked={staffUnlocked}
-                    onRefreshDailyLogs={async () => {
-                      await handlePullDailyLogs();
-                    }}
-                    onOpenDailyLogForm={() => handleSelectTab('daily-log')}
+                    onRefreshIncidents={
+                      hasGasUrl
+                        ? async () => {
+                            await handlePullFromGas();
+                          }
+                        : undefined
+                    }
                   />
                 )}
 

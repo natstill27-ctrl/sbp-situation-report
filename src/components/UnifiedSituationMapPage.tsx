@@ -2,17 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
+  Check,
   Crosshair,
   Filter,
   MapPin,
-  NotebookPen,
   RefreshCw,
   Search,
   ShieldAlert,
   X,
 } from 'lucide-react';
 import type { AppSettings, IncidentRecord, WatchAlertRecord } from '../types/incident';
-import type { CuratedNewsItem, DailyLogRecord, NewsCategoryId } from '../types/news';
+import type { CuratedNewsItem, NewsCategoryId } from '../types/news';
 import { getCategoryColor } from '../utils/categoryColors';
 import {
   getCenterOfArea,
@@ -30,15 +30,12 @@ import type { BasemapType } from './LeafletMap';
 
 interface UnifiedSituationMapPageProps {
   settings: AppSettings;
-  dailyLogs: DailyLogRecord[];
   incidents: IncidentRecord[];
   watchAlerts: WatchAlertRecord[];
-  staffUnlocked: boolean;
-  onRefreshDailyLogs?: () => Promise<void>;
-  onOpenDailyLogForm?: () => void;
+  onRefreshIncidents?: () => Promise<void>;
 }
 
-type UnifiedPinSource = 'news' | 'daily-log' | 'ipb';
+type UnifiedPinSource = 'news' | 'ipb';
 
 interface UnifiedBriefingPin {
   uid: string;
@@ -91,21 +88,8 @@ function createBasemapLayer(
 }
 
 function createUnifiedDivIcon(sourceType: UnifiedPinSource, color: string): L.DivIcon {
-  if (sourceType === 'daily-log') {
-    // Diamond/Shield pin with gold border for Department Daily Logs
-    return L.divIcon({
-      className: 'custom-map-pin',
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
-      popupAnchor: [0, -14],
-      html: `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-        <polygon points="14,2 26,14 14,26 2,14" fill="${color}" stroke="#facc15" stroke-width="2.4"/>
-        <circle cx="14" cy="14" r="3.8" fill="#ffffff"/>
-      </svg>`,
-    });
-  }
   if (sourceType === 'ipb') {
-    // Classic teardrop pin for IPB incidents
+    // Classic teardrop pin for Southern Border violence incidents
     return L.divIcon({
       className: 'custom-map-pin',
       iconSize: [26, 26],
@@ -150,19 +134,15 @@ function spreadCollidingCoordinates(pins: UnifiedBriefingPin[]): UnifiedBriefing
 
 export function UnifiedSituationMapPage({
   settings,
-  dailyLogs,
   incidents,
   watchAlerts,
-  staffUnlocked,
-  onRefreshDailyLogs,
-  onOpenDailyLogForm,
+  onRefreshIncidents,
 }: UnifiedSituationMapPageProps) {
   const [newsItems, setNewsItems] = useState<CuratedNewsItem[]>([]);
   const [loadingNews, setLoadingNews] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [showNewsLayer, setShowNewsLayer] = useState(true);
-  const [showDailyLogLayer, setShowDailyLogLayer] = useState(true);
   const [showIpbLayer, setShowIpbLayer] = useState(true);
   const [showWatchLayer, setShowWatchLayer] = useState(true);
   const [showBoundaries, setShowBoundaries] = useState(true);
@@ -213,7 +193,7 @@ export function UnifiedSituationMapPage({
     try {
       const [items] = await Promise.all([
         loadAllNews(true),
-        onRefreshDailyLogs ? onRefreshDailyLogs() : Promise.resolve(),
+        onRefreshIncidents ? onRefreshIncidents() : Promise.resolve(),
       ]);
       setNewsItems(items);
     } finally {
@@ -262,47 +242,12 @@ export function UnifiedSituationMapPage({
       }
     }
 
-    if (showDailyLogLayer) {
-      for (const log of dailyLogs) {
-        const meta = NEWS_CATEGORY_MAP[log.category];
-        const hasExact = log.lat !== null && log.lng !== null;
-        const center =
-          !hasExact && log.province
-            ? getCenterOfArea(
-                log.province,
-                log.district || undefined,
-                log.subdistrict || undefined
-              ) || getCenterOfArea(log.province)
-            : null;
-        items.push({
-          uid: `log:${log.id}`,
-          sourceType: 'daily-log',
-          title: log.title,
-          summary: log.summary,
-          occurredAt: log.occurredAt,
-          categoryLabel: meta?.label || log.category,
-          newsCategoryId: log.category,
-          color: meta?.color || '#1d5bb8',
-          province: log.province,
-          district: log.district,
-          subdistrict: log.subdistrict,
-          sourceName: log.sourceName,
-          reliabilityCode: log.reliabilityCode || 'B2',
-          link: log.sourceLink,
-          analystNote: log.analystNote,
-          lat: hasExact ? log.lat : (center?.lat ?? null),
-          lng: hasExact ? log.lng : (center?.lng ?? null),
-          coordIsApprox: !hasExact,
-        });
-      }
-    }
-
     if (showIpbLayer) {
       for (const inc of incidents) {
         items.push({
           uid: `ipb:${inc.id}`,
           sourceType: 'ipb',
-          title: `[IPB] ${inc.category}`,
+          title: inc.category,
           summary: inc.details,
           occurredAt: inc.occurredAt,
           categoryLabel: inc.category,
@@ -310,7 +255,7 @@ export function UnifiedSituationMapPage({
           province: inc.province,
           district: inc.district,
           subdistrict: inc.subdistrict,
-          sourceName: `ฐานข้อมูล IPB ผขว.${inc.reporter ? ` (${inc.reporter})` : ''}`,
+          sourceName: `รายงานสถานการณ์ จชต.${inc.reporter ? ` (${inc.reporter})` : ''}`,
           reliabilityCode: 'A1',
           lat: inc.lat,
           lng: inc.lng,
@@ -322,10 +267,8 @@ export function UnifiedSituationMapPage({
     return items;
   }, [
     showNewsLayer,
-    showDailyLogLayer,
     showIpbLayer,
     newsItems,
-    dailyLogs,
     incidents,
     provinces,
     settings.categories,
@@ -367,7 +310,7 @@ export function UnifiedSituationMapPage({
 
   useEffect(() => {
     setVisibleCount(20);
-  }, [provinceFilter, categoryFilter, timeWindowDays, searchQuery, showNewsLayer, showDailyLogLayer, showIpbLayer]);
+  }, [provinceFilter, categoryFilter, timeWindowDays, searchQuery, showNewsLayer, showIpbLayer]);
 
   // Initialize Leaflet map once with ResizeObserver so sidebar toggle never leaves grey strips
   useEffect(() => {
@@ -511,11 +454,9 @@ export function UnifiedSituationMapPage({
     for (const pin of mappablePins) {
       if (pin.lat === null || pin.lng === null) continue;
       const sourceBadgeText =
-        pin.sourceType === 'daily-log'
-          ? 'บันทึกประจำวันแผนก ผขว.'
-          : pin.sourceType === 'ipb'
-            ? 'เหตุการณ์ IPB'
-            : 'ข่าวรายวันจากสื่อที่คัดกรอง';
+        pin.sourceType === 'ipb'
+          ? 'สถานการณ์ความรุนแรงในพื้นที่ จชต.'
+          : 'ข่าวรายวันคัดกรอง';
 
       const areaText = [
         pin.subdistrict ? `ต.${pin.subdistrict}` : '',
@@ -584,14 +525,12 @@ export function UnifiedSituationMapPage({
 
   const countBySource = useMemo(() => {
     let news = 0;
-    let logs = 0;
     let ipb = 0;
     for (const p of filteredPins) {
       if (p.sourceType === 'news') news++;
-      else if (p.sourceType === 'daily-log') logs++;
       else ipb++;
     }
-    return { news, logs, ipb };
+    return { news, ipb };
   }, [filteredPins]);
 
   const hasActiveFilter =
@@ -607,257 +546,231 @@ export function UnifiedSituationMapPage({
     setSearchQuery('');
   };
 
+  const isOfflineBasemap = Boolean((settings.offlinePmtilesUrl || '').trim());
+
   return (
     <section aria-labelledby="unified-map-heading" className="page-section">
-      <div className="gov-card news-hub-hero" style={{ marginBottom: '0.9rem' }}>
-        <div className="news-hub-hero-top">
+      {/* Single Compact Card: Header + Layer Strip + 4-Col Filters + Map */}
+      <div className="gov-card unified-map-card">
+        <div className="unified-header-row">
           <div>
             <h2 id="unified-map-heading" className="section-title">
               แผนที่สรุปสถานการณ์รวม 7 จังหวัดภาคใต้ตอนล่าง
             </h2>
             <p className="section-subtitle">
-              กดที่การ์ดด้านล่างเพื่อเปิดหรือปิดชั้นข้อมูลแต่ละประเภทบนแผนที่ทันที
+              กดที่จุดบนแผนที่เพื่ออ่านรายละเอียด หรือกดปุ่มด้านล่างเพื่อเปิด-ปิดชั้นข้อมูล
             </p>
           </div>
-          <div className="news-hub-actions">
-            {staffUnlocked && onOpenDailyLogForm && (
-              <button type="button" className="btn btn-outline" onClick={onOpenDailyLogForm}>
-                <NotebookPen size={16} aria-hidden="true" />
-                <span>บันทึกประจำวัน (ชีทแผนก)</span>
-              </button>
-            )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleRefreshAll}
+            disabled={refreshing || loadingNews}
+          >
+            <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" />
+            <span>{refreshing ? 'กำลังอัปเดต...' : 'อัปเดตข้อมูลล่าสุด'}</span>
+          </button>
+        </div>
+
+        <div className="unified-layer-strip">
+          <div
+            className="unified-layer-chips"
+            role="group"
+            aria-label="เปิดหรือปิดชั้นข้อมูลบนแผนที่"
+          >
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={handleRefreshAll}
-              disabled={refreshing || loadingNews}
+              className={`unified-layer-chip ${showNewsLayer ? 'active' : 'is-off'} ${
+                countBySource.news === 0 ? 'is-empty' : ''
+              }`}
+              aria-pressed={showNewsLayer}
+              onClick={() => setShowNewsLayer((v) => !v)}
             >
-              <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" />
-              <span>{refreshing ? 'กำลังอัปเดต...' : 'อัปเดตข้อมูลล่าสุด'}</span>
+              <span className="legend-dot news" aria-hidden="true" />
+              <span>ข่าวรายวันคัดกรอง</span>
+              <span className="unified-chip-count">{countBySource.news}</span>
+              {showNewsLayer && countBySource.news > 0 && (
+                <Check size={13} className="unified-chip-check" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className={`unified-layer-chip type-ipb ${showIpbLayer ? 'active' : 'is-off'} ${
+                countBySource.ipb === 0 ? 'is-empty' : ''
+              }`}
+              aria-pressed={showIpbLayer}
+              onClick={() => setShowIpbLayer((v) => !v)}
+            >
+              <span className="legend-dot ipb" aria-hidden="true" />
+              <span>สถานการณ์ความรุนแรงในพื้นที่ จชต.</span>
+              <span className="unified-chip-count">{countBySource.ipb}</span>
+              {showIpbLayer && countBySource.ipb > 0 && (
+                <Check size={13} className="unified-chip-check" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className={`unified-layer-chip type-watch ${showWatchLayer ? 'active' : 'is-off'} ${
+                activeWatchAlerts.length === 0 ? 'is-empty' : ''
+              }`}
+              aria-pressed={showWatchLayer}
+              onClick={() => setShowWatchLayer((v) => !v)}
+            >
+              <ShieldAlert size={13} aria-hidden="true" />
+              <span>เขตเฝ้าระวัง</span>
+              <span className="unified-chip-count">{activeWatchAlerts.length}</span>
+              {showWatchLayer && activeWatchAlerts.length > 0 && (
+                <Check size={13} className="unified-chip-check" aria-hidden="true" />
+              )}
+            </button>
+
+            <span className="unified-layer-sep" aria-hidden="true" />
+
+            <button
+              type="button"
+              className={`unified-layer-chip type-boundary ${showBoundaries ? 'active' : 'is-off'}`}
+              aria-pressed={showBoundaries}
+              onClick={() => setShowBoundaries((v) => !v)}
+            >
+              <span>ขอบเขต 77 อำเภอ</span>
             </button>
           </div>
-        </div>
 
-        {/* 4 Interactive Layer KPI Toggle Cards (merges KPI summary + layer toggles) */}
-        <div className="unified-kpi-grid" role="group" aria-label="เปิดหรือปิดชั้นข้อมูลบนแผนที่">
-          <button
-            type="button"
-            className={`unified-kpi-card unified-kpi-toggle kpi-blue ${showNewsLayer ? 'is-on' : 'is-off'}`}
-            aria-pressed={showNewsLayer}
-            onClick={() => setShowNewsLayer((v) => !v)}
-          >
-            <span className="unified-kpi-head">
-              <span className="unified-kpi-label">
-                <span className="legend-dot news" aria-hidden="true" />
-                <span>ข่าวรายวันคัดกรอง</span>
-              </span>
-              <span className={`unified-kpi-status ${showNewsLayer ? 'on' : 'off'}`}>
-                {showNewsLayer ? 'แสดง' : 'ซ่อน'}
-              </span>
-            </span>
-            <strong className="unified-kpi-val">{countBySource.news}</strong>
-          </button>
-
-          <button
-            type="button"
-            className={`unified-kpi-card unified-kpi-toggle kpi-gold ${showDailyLogLayer ? 'is-on' : 'is-off'}`}
-            aria-pressed={showDailyLogLayer}
-            onClick={() => setShowDailyLogLayer((v) => !v)}
-          >
-            <span className="unified-kpi-head">
-              <span className="unified-kpi-label">
-                <span className="legend-dot daily-log" aria-hidden="true" />
-                <span>บันทึกประจำวันแผนก</span>
-              </span>
-              <span className={`unified-kpi-status ${showDailyLogLayer ? 'on' : 'off'}`}>
-                {showDailyLogLayer ? 'แสดง' : 'ซ่อน'}
-              </span>
-            </span>
-            <strong className="unified-kpi-val">{countBySource.logs}</strong>
-          </button>
-
-          <button
-            type="button"
-            className={`unified-kpi-card unified-kpi-toggle kpi-red ${showIpbLayer ? 'is-on' : 'is-off'}`}
-            aria-pressed={showIpbLayer}
-            onClick={() => setShowIpbLayer((v) => !v)}
-          >
-            <span className="unified-kpi-head">
-              <span className="unified-kpi-label">
-                <span className="legend-dot ipb" aria-hidden="true" />
-                <span>เหตุการณ์ IPB</span>
-              </span>
-              <span className={`unified-kpi-status ${showIpbLayer ? 'on' : 'off'}`}>
-                {showIpbLayer ? 'แสดง' : 'ซ่อน'}
-              </span>
-            </span>
-            <strong className="unified-kpi-val">{countBySource.ipb}</strong>
-          </button>
-
-          <button
-            type="button"
-            className={`unified-kpi-card unified-kpi-toggle kpi-amber ${showWatchLayer ? 'is-on' : 'is-off'}`}
-            aria-pressed={showWatchLayer}
-            onClick={() => setShowWatchLayer((v) => !v)}
-          >
-            <span className="unified-kpi-head">
-              <span className="unified-kpi-label">
-                <ShieldAlert size={13} aria-hidden="true" />
-                <span>เขตเฝ้าระวัง</span>
-              </span>
-              <span className={`unified-kpi-status ${showWatchLayer ? 'on' : 'off'}`}>
-                {showWatchLayer ? 'แสดง' : 'ซ่อน'}
-              </span>
-            </span>
-            <strong className="unified-kpi-val">{activeWatchAlerts.length}</strong>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Unified Leaflet Map with Integrated Compact Toolbar */}
-      <div className="gov-card unified-map-card">
-        <div className="unified-map-toolbar">
-          <div className="unified-filter-grid">
-            <div>
-              <label htmlFor="unified-search" className="sub-label">
-                ค้นหาบนแผนที่ (หัวข้อ / อำเภอ / แหล่งข่าว)
-              </label>
-              <div className={`input-with-icon ${searchQuery ? 'has-clear' : ''}`}>
-                <Search size={15} aria-hidden="true" />
-                <input
-                  id="unified-search"
-                  type="text"
-                  className="form-input"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="เช่น สะเดา, กอ.รมน., น้ำท่วม..."
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    className="input-clear-btn"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="ล้างคำค้นหา"
-                    title="ล้างคำค้นหา"
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="unified-prov" className="sub-label">
-                จังหวัด
-              </label>
-              <select
-                id="unified-prov"
-                className="form-select"
-                value={provinceFilter}
-                onChange={(e) => setProvinceFilter(e.target.value)}
-              >
-                <option value="">ทุกจังหวัด (7 จังหวัด)</option>
-                {provinces.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="unified-cat" className="sub-label">
-                หมวดข่าวกรอง (7 หมวด)
-              </label>
-              <select
-                id="unified-cat"
-                className="form-select"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as 'all' | NewsCategoryId)}
-              >
-                <option value="all">ทุกหมวด / ทั้งหมด</option>
-                {NEWS_CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="unified-window" className="sub-label">
-                ห้วงเวลา
-              </label>
-              <select
-                id="unified-window"
-                className="form-select"
-                value={timeWindowDays}
-                onChange={(e) => setTimeWindowDays(Number(e.target.value) as 7 | 30 | 90 | 0)}
-              >
-                <option value={7}>7 วันล่าสุด</option>
-                <option value={30}>30 วันล่าสุด</option>
-                <option value={90}>90 วันล่าสุด</option>
-                <option value={0}>ทั้งหมด</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="unified-basemap" className="sub-label">
-                แผนที่พื้นหลัง
-              </label>
-              <select
-                id="unified-basemap"
-                className="form-select"
-                value={basemap}
-                onChange={(e) => setBasemap(e.target.value as BasemapType)}
-              >
-                <option value="osm">แผนที่ถนนมาตรฐาน (OSM)</option>
-                <option value="satellite">ภาพถ่ายดาวเทียม (Esri)</option>
-                <option value="topo">แผนที่ภูมิประเทศ (Topo)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="unified-toolbar-meta">
-            <div className="unified-toolbar-chips">
-              <button
-                type="button"
-                className={`news-cat-pill ${showBoundaries ? 'active' : ''}`}
-                aria-pressed={showBoundaries}
-                onClick={() => setShowBoundaries((v) => !v)}
-              >
-                <span>ขอบเขต 77 อำเภอ</span>
+          <div className="unified-layer-right">
+            {hasActiveFilter && (
+              <button type="button" className="btn btn-sm btn-outline" onClick={resetFilters}>
+                <Filter size={14} aria-hidden="true" />
+                <span>ล้างตัวกรอง</span>
               </button>
-              {hasActiveFilter && (
-                <button type="button" className="btn btn-sm btn-outline" onClick={resetFilters}>
-                  <Filter size={14} aria-hidden="true" />
-                  <span>ล้างตัวกรอง</span>
-                </button>
-              )}
-            </div>
+            )}
             <span className="unified-legend-note">
               แสดงบนแผนที่ <strong>{mappablePins.length}</strong> / {filteredPins.length} รายการ
             </span>
           </div>
         </div>
 
-        <p className="map-usage-hint">
-          กดที่จุดสีบนแผนที่เพื่ออ่านสรุปข่าว • กดการ์ดด้านบนเพื่อเปิดหรือปิดชั้นข้อมูล
-        </p>
-        <div
-          ref={mapContainerRef}
-          className="leaflet-map-frame unified-map-canvas"
-          aria-label="แผนที่สรุปสถานการณ์รวม 7 จังหวัดภาคใต้ตอนล่าง"
-        />
+        <div className="unified-filter-grid-4">
+          <div>
+            <label htmlFor="unified-search" className="sub-label">
+              ค้นหาบนแผนที่ (หัวข้อ / อำเภอ / แหล่งข่าว)
+            </label>
+            <div className={`input-with-icon ${searchQuery ? 'has-clear' : ''}`}>
+              <Search size={15} aria-hidden="true" />
+              <input
+                id="unified-search"
+                type="text"
+                className="form-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="เช่น สะเดา, กอ.รมน., น้ำท่วม..."
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="input-clear-btn"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="ล้างคำค้นหา"
+                  title="ล้างคำค้นหา"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="unified-prov" className="sub-label">
+              จังหวัด
+            </label>
+            <select
+              id="unified-prov"
+              className="form-select"
+              value={provinceFilter}
+              onChange={(e) => setProvinceFilter(e.target.value)}
+            >
+              <option value="">ทุกจังหวัด (7 จังหวัด)</option>
+              {provinces.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="unified-cat" className="sub-label">
+              หมวดข่าวกรอง (7 หมวด)
+            </label>
+            <select
+              id="unified-cat"
+              className="form-select"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as 'all' | NewsCategoryId)}
+            >
+              <option value="all">ทุกหมวด / ทั้งหมด</option>
+              {NEWS_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="unified-window" className="sub-label">
+              ห้วงเวลา
+            </label>
+            <select
+              id="unified-window"
+              className="form-select"
+              value={timeWindowDays}
+              onChange={(e) => setTimeWindowDays(Number(e.target.value) as 7 | 30 | 90 | 0)}
+            >
+              <option value={7}>7 วันล่าสุด</option>
+              <option value={30}>30 วันล่าสุด</option>
+              <option value={90}>90 วันล่าสุด</option>
+              <option value={0}>ทั้งหมด</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="unified-map-stage">
+          <div
+            ref={mapContainerRef}
+            className="leaflet-map-frame unified-map-canvas"
+            aria-label="แผนที่สรุปสถานการณ์รวม 7 จังหวัดภาคใต้ตอนล่าง"
+          />
+          {!isOfflineBasemap && (
+            <div className="unified-basemap-float" role="group" aria-label="เลือกแผนที่พื้นหลัง">
+              {(
+                [
+                  ['osm', 'ถนน'],
+                  ['satellite', 'ดาวเทียม'],
+                  ['topo', 'ภูมิประเทศ'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`unified-basemap-btn ${basemap === key ? 'active' : ''}`}
+                  aria-pressed={basemap === key}
+                  onClick={() => setBasemap(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="unified-legend-strip">
           <span>
             <span className="legend-dot news" aria-hidden="true" /> วงกลม = ข่าวรายวัน
           </span>
           <span>
-            <span className="legend-dot daily-log" aria-hidden="true" /> สี่เหลี่ยมขอบทอง = บันทึกประจำวันแผนก
-          </span>
-          <span>
-            <span className="legend-dot ipb" aria-hidden="true" /> หมุดขอบดำ = เหตุการณ์ IPB
+            <span className="legend-dot ipb" aria-hidden="true" /> หมุดขอบดำ = สถานการณ์ความรุนแรง จชต.
           </span>
         </div>
         <div className="unified-cat-legend" aria-label="ความหมายสีของ 7 หมวดข่าว">
@@ -895,11 +808,7 @@ export function UnifiedSituationMapPage({
             <div className="unified-list">
               {filteredPins.slice(0, visibleCount).map((pin) => {
                 const sourceTag =
-                  pin.sourceType === 'daily-log'
-                    ? 'บันทึกแผนก ผขว.'
-                    : pin.sourceType === 'ipb'
-                      ? 'IPB'
-                      : 'ข่าวรายวัน';
+                  pin.sourceType === 'ipb' ? 'ความรุนแรง จชต.' : 'ข่าวรายวัน';
                 const areaLabel = [
                   pin.subdistrict ? `ต.${pin.subdistrict}` : '',
                   pin.district ? `อ.${pin.district}` : '',
