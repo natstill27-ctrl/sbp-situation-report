@@ -1,10 +1,10 @@
 # Workspace Rules — Southern Border Intelligence Report (IPB)
 
 ## Department Deployment (Auto-Commit & Push)
-- This repository powers the department's shared GitHub Pages app (`.github/workflows/deploy-pages.yml` deploys automatically on push to `main`).
+- This repository powers the department's shared Cloudflare Workers app (`.github/workflows/deploy-cloudflare.yml` deploys automatically on push to `main` via `npx cf deploy ./dist`, and local deploys run via `npm run deploy`).
 - After completing **any** code, parser, or UI fix, always verify and immediately stage, commit, and push to `origin main` without waiting for a separate prompt.
 - Stage only the intended source/test/config files (never commit scratch logs, `.env`, or credentials).
-- In the final reply, include the commit hash, pushed branch (`origin/main`), and a brief reminder that GitHub Pages refreshes in ~1–2 minutes (use `Ctrl+F5` if cached).
+- In the final reply, include the commit hash, pushed branch (`origin/main`), and a brief reminder that Cloudflare Workers updates live via CI (or `npm run deploy`) (use `Ctrl+F5` if cached).
 
 ## Verification & OPSEC Gate (Required Before Every Commit)
 - Run `npm test`, `npm run build`, and `gitleaks dir src --config .gitleaks.toml --redact=100` after edits and before committing; fix any failure before pushing.

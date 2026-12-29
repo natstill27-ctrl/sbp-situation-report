@@ -2,6 +2,9 @@
 node_modules/
 dist/
 tsconfig.tsbuildinfo
+.cloudflare/
+.wrangler/
+.dev.vars*
 
 # Sensitive local files & Google Apps Script backups (NEVER commit)
 Google App Script/

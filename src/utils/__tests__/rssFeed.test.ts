@@ -79,9 +79,9 @@ describe('rssFeed (DGA RSS 2.0 compliance)', () => {
     expect(xml.trimEnd().endsWith('</rss>')).toBe(true);
 
     const defaultXml = buildDailyNewsRssXml(syntheticFeed);
-    expect(defaultXml).toContain('<link>https://natstill27-ctrl.github.io/sbp-situation-report/</link>');
+    expect(defaultXml).toContain('<link>https://wing56-intel.intellwing56.workers.dev/</link>');
     expect(defaultXml).toContain(
-      'href="https://natstill27-ctrl.github.io/sbp-situation-report/daily-news.xml"'
+      'href="https://wing56-intel.intellwing56.workers.dev/daily-news.xml"'
     );
   });
 });

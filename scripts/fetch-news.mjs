@@ -465,7 +465,7 @@ function cleanRssExcerpt(text, maxLen = 360) {
 }
 
 function buildRss2Xml(feed) {
-  const rawSiteUrl = process.env.SITE_URL || 'https://natstill27-ctrl.github.io/sbp-situation-report/';
+  const rawSiteUrl = process.env.SITE_URL || 'https://wing56-intel.intellwing56.workers.dev/';
   const siteUrl = rawSiteUrl.endsWith('/') ? rawSiteUrl : `${rawSiteUrl}/`;
   const buildDate = new Date(feed.generatedAt || Date.now()).toUTCString();
   const itemsXml = (feed.items || [])

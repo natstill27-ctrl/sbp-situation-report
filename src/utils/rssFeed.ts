@@ -45,7 +45,7 @@ function buildItemXml(item: CuratedNewsItem, fallbackIso: string): string {
 /** Generate a W3C-compliant RSS 2.0 XML feed for the Wing 56 Intelligence News HUB. */
 export function buildDailyNewsRssXml(
   feed: DailyNewsFeed,
-  siteUrl = 'https://natstill27-ctrl.github.io/sbp-situation-report/'
+  siteUrl = 'https://wing56-intel.intellwing56.workers.dev/'
 ): string {
   const normalizedUrl = siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`;
   const lastBuild = formatRfc822Date(feed.generatedAt);

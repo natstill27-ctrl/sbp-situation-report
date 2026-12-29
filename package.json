@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "fetch-news": "node scripts/fetch-news.mjs"
+    "fetch-news": "node scripts/fetch-news.mjs",
+    "deploy": "npm run build && cf deploy ./dist"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
@@ -25,6 +26,7 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "cf": "^1.4.0",
     "typescript": "^5.8.3",
     "vitest": "^3.1.3"
   }
