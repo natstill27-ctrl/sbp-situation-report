@@ -5,6 +5,7 @@ import {
   curateRawNewsItems,
   evaluateNewsSource,
   extractWing56Provinces,
+  isPublishedInBangkokDateRange,
   isTabloidOrDramaNews,
   mapNewsCategoryToIncidentCategory,
 } from '../newsCurator';
@@ -181,5 +182,41 @@ describe('Wing 56 7-Province Detection & 5-Category Classification', () => {
 
     const mappedCat = mapNewsCategoryToIncidentCategory(result.items[0], DEFAULT_CATEGORIES);
     expect(mappedCat).toBe('ข่าวสารความเคลื่อนไหว/เฝ้าระวัง');
+  });
+
+  it('filters news by Bangkok (UTC+7) date range and retains 30-day window items', () => {
+    // 2026-11-26T18:00:00Z is 2026-11-27 01:00 in Asia/Bangkok
+    expect(
+      isPublishedInBangkokDateRange('2026-11-26T18:00:00Z', '2026-11-27', '2026-11-27')
+    ).toBe(true);
+    expect(
+      isPublishedInBangkokDateRange('2026-11-26T16:59:00Z', '2026-11-27', '2026-11-27')
+    ).toBe(false);
+    expect(isPublishedInBangkokDateRange('2026-11-20T05:00:00Z', '2026-11-18', '')).toBe(true);
+    expect(isPublishedInBangkokDateRange('2026-11-15T05:00:00Z', '', '2026-11-18')).toBe(true);
+    expect(isPublishedInBangkokDateRange('2026-11-20T05:00:00Z', '', '')).toBe(true);
+    expect(isPublishedInBangkokDateRange('invalid-date', '2026-11-01', '2026-11-30')).toBe(false);
+
+    const now = new Date('2026-12-29T03:00:00Z').getTime();
+    const res30d = curateRawNewsItems(
+      [
+        {
+          title: 'การค้าชายแดนด่านสะเดา จ.สงขลา ขยายตัวต่อเนื่อง (ข่าว 25 วันก่อน)',
+          link: 'https://example.com/recent-25d',
+          sourceName: 'Thai PBS',
+          publishedAt: new Date(now - 25 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          title: 'การค้าชายแดนด่านสะเดา จ.สงขลา ขยายตัวต่อเนื่อง (ข่าว 35 วันก่อน)',
+          link: 'https://example.com/old-35d',
+          sourceName: 'Thai PBS',
+          publishedAt: new Date(now - 35 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+      ],
+      { nowMs: now, windowHours: 720 }
+    );
+    expect(res30d.items).toHaveLength(1);
+    expect(res30d.items[0].link).toBe('https://example.com/recent-25d');
+    expect(res30d.stats.excludedStaleCount).toBe(1);
   });
 });

@@ -8,50 +8,62 @@ const RULES_PATH = path.join(ROOT, 'src', 'data', 'newsRules.json');
 const OUTPUT_PATH = path.join(ROOT, 'public', 'daily-news.json');
 const RSS_OUTPUT_PATH = path.join(ROOT, 'public', 'daily-news.xml');
 
-const WINDOW_HOURS = 168;
+const WINDOW_HOURS = 720;
 
 const SOUTHPEACE_ENDPOINTS = [
   {
     label: 'กอ.รมน.ภาค 4 สน. (ข่าวชี้แจงเหตุการณ์)',
-    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=24&per_page=15',
+    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=24&per_page=40',
     hintCategory: 'security',
   },
   {
     label: 'กอ.รมน.ภาค 4 สน. (ข่าวประชาสัมพันธ์)',
-    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=23&categories_exclude=27,28,29,30&per_page=20',
+    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=23&categories_exclude=27,28,29,30&per_page=50',
   },
 ];
 
-const QUERIES = [
+const BASE_QUERIES = [
   {
     hintCategory: 'politics',
-    q: '(การเมือง OR ผู้ว่า OR เลือกตั้ง OR กกต OR อบจ OR เทศบาล OR ครม OR รัฐมนตรี) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส) when:3d',
+    baseQ:
+      '(การเมือง OR ผู้ว่า OR เลือกตั้ง OR กกต OR อบจ OR เทศบาล OR ครม OR รัฐมนตรี) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส)',
   },
   {
     hintCategory: 'economy',
-    q: '(เศรษฐกิจ OR การค้าชายแดน OR ยางพารา OR ปาล์มน้ำมัน OR ท่องเที่ยว OR ลงทุน OR ศุลกากร OR ด่านสะเดา OR สนามบินหาดใหญ่) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส) when:3d',
+    baseQ:
+      '(เศรษฐกิจ OR การค้าชายแดน OR ยางพารา OR ปาล์มน้ำมัน OR ท่องเที่ยว OR ลงทุน OR ศุลกากร OR ด่านสะเดา OR สนามบินหาดใหญ่) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส)',
   },
   {
     hintCategory: 'social',
-    q: '(สาธารณสุข OR โรคระบาด OR การศึกษา OR ประชาคม OR ชุมชน OR พัฒนาสังคม OR องค์กรภาคประชาชน) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส) when:3d',
+    baseQ:
+      '(สาธารณสุข OR โรคระบาด OR การศึกษา OR ประชาคม OR ชุมชน OR พัฒนาสังคม OR องค์กรภาคประชาชน) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส)',
   },
   {
     hintCategory: 'weather',
-    q: '(พยากรณ์อากาศ OR กรมอุตุนิยมวิทยา OR น้ำท่วม OR อุทกภัย OR ฝนตกหนัก OR วาตภัย OR ดินถล่ม OR คลื่นลมแรง OR เฝ้าระวังภัยพิบัติ) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส) when:3d',
+    baseQ:
+      '(พยากรณ์อากาศ OR กรมอุตุนิยมวิทยา OR น้ำท่วม OR อุทกภัย OR ฝนตกหนัก OR วาตภัย OR ดินถล่ม OR คลื่นลมแรง OR เฝ้าระวังภัยพิบัติ) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส)',
   },
   {
     hintCategory: 'migrant',
-    q: '(แรงงานต่างด้าว OR หลบหนีเข้าเมือง OR ลักลอบเข้าเมือง OR เข้าเมืองผิดกฎหมาย OR ตม. OR ต่างด้าวทำงานต้องห้าม OR ค้ามนุษย์) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส) when:7d',
+    baseQ:
+      '(แรงงานต่างด้าว OR หลบหนีเข้าเมือง OR ลักลอบเข้าเมือง OR เข้าเมืองผิดกฎหมาย OR ตม. OR ต่างด้าวทำงานต้องห้าม OR ค้ามนุษย์) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส)',
   },
   {
     hintCategory: 'narcotics',
-    q: '(ยาเสพติด OR ยาบ้า OR ไอซ์ OR ป.ป.ส. OR กัญชา OR กระท่อม OR เครือข่ายยาเสพติด) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส) when:7d',
+    baseQ:
+      '(ยาเสพติด OR ยาบ้า OR ไอซ์ OR ป.ป.ส. OR กัญชา OR กระท่อม OR เครือข่ายยาเสพติด) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส)',
   },
   {
     hintCategory: 'security',
-    q: '(ความมั่นคง OR กอ.รมน. OR ระเบิด OR ลอบยิง OR ปะทะ OR ก่อเหตุรุนแรง OR ฝ่ายความมั่นคง OR EOD OR ปิดล้อม) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส) when:7d',
+    baseQ:
+      '(ความมั่นคง OR กอ.รมน. OR ระเบิด OR ลอบยิง OR ปะทะ OR ก่อเหตุรุนแรง OR ฝ่ายความมั่นคง OR EOD OR ปิดล้อม) (สงขลา OR พัทลุง OR ตรัง OR สตูล OR ปัตตานี OR ยะลา OR นราธิวาส)',
   },
 ];
+
+const QUERIES = BASE_QUERIES.flatMap(({ hintCategory, baseQ }) => [
+  { hintCategory, q: `${baseQ} when:7d`, windowTag: '7d' },
+  { hintCategory, q: `${baseQ} when:30d`, windowTag: '30d' },
+]);
 
 const SUPPLEMENTARY_FEEDS = [
   { sourceName: 'ประชาชาติธุรกิจ', url: 'https://www.prachachat.net/feed' },
@@ -304,6 +316,45 @@ async function fetchSouthpeaceOfficial({ label, url, hintCategory }) {
   });
 }
 
+async function loadExistingCuratedItems(nowMs, minMs) {
+  const collected = [];
+  const pushValid = (rawItems) => {
+    if (!Array.isArray(rawItems)) return;
+    for (const item of rawItems) {
+      if (!item || typeof item !== 'object') continue;
+      if (!item.id || !item.title || !item.publishedAt || !item.category) continue;
+      const pubMs = new Date(item.publishedAt).getTime();
+      if (Number.isNaN(pubMs) || pubMs < minMs || pubMs > nowMs + 12 * 60 * 60 * 1000) continue;
+      collected.push({ ...item, publishedAt: new Date(pubMs).toISOString() });
+    }
+  };
+
+  try {
+    const localRaw = await fs.readFile(OUTPUT_PATH, 'utf8');
+    const localParsed = JSON.parse(localRaw);
+    pushValid(localParsed?.items);
+  } catch {
+    // No existing local feed yet
+  }
+
+  try {
+    const rawSiteUrl = process.env.SITE_URL || 'https://wing56-intel.intellwing56.workers.dev/';
+    const siteUrl = rawSiteUrl.endsWith('/') ? rawSiteUrl : `${rawSiteUrl}/`;
+    const res = await fetch(`${siteUrl}daily-news.json?t=${nowMs}`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (res.ok) {
+      const liveParsed = await res.json();
+      pushValid(liveParsed?.items);
+    }
+  } catch (err) {
+    console.warn('Warning loading live archive feed for carry-over:', err.message);
+  }
+
+  return collected;
+}
+
 async function main() {
   const rules = JSON.parse(await fs.readFile(RULES_PATH, 'utf8'));
   const dramaRegexes = rules.dramaRejectionPatterns.map((p) => new RegExp(p, 'i'));
@@ -324,9 +375,9 @@ async function main() {
     try {
       const items = await fetchRssQuery(queryDef);
       allCandidates.push(...items);
-      console.log(`Fetched ${items.length} raw items for [${queryDef.hintCategory}]`);
+      console.log(`Fetched ${items.length} raw items for [${queryDef.hintCategory}/${queryDef.windowTag}]`);
     } catch (err) {
-      console.warn(`Warning fetching [${queryDef.hintCategory}]:`, err.message);
+      console.warn(`Warning fetching [${queryDef.hintCategory}/${queryDef.windowTag}]:`, err.message);
     }
   }
 
@@ -414,6 +465,19 @@ async function main() {
       continue;
     }
     accepted.push(item);
+  }
+
+  const carriedItems = await loadExistingCuratedItems(nowMs, minMs);
+  let carriedAdded = 0;
+  for (const prev of carriedItems) {
+    if (accepted.some((ex) => ex.id === prev.id || isNearDuplicate(ex.title, prev.title))) {
+      continue;
+    }
+    accepted.push(prev);
+    carriedAdded++;
+  }
+  if (carriedAdded > 0) {
+    console.log(`Carried over ${carriedAdded} archived items within 30-day window`);
   }
 
   accepted.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());

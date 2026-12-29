@@ -128,10 +128,10 @@ export async function fetchDailyNewsFeed(
 
         if (parsed.ok !== false) {
           if (Array.isArray(parsed.rawItems) && parsed.rawItems.length > 0) {
-            const curated = curateRawNewsItems(parsed.rawItems, { windowHours: 168 });
+            const curated = curateRawNewsItems(parsed.rawItems, { windowHours: 720 });
             const liveFeed: DailyNewsFeed = {
               generatedAt: parsed.generatedAt || new Date().toISOString(),
-              windowHours: parsed.windowHours || 168,
+              windowHours: parsed.windowHours || 720,
               items: curated.items,
               stats: curated.stats,
               sourceMode: 'live-gas',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlignLeft,
+  Calendar,
   Check,
   ChevronDown,
   ChevronUp,
@@ -41,11 +42,12 @@ import {
   NEWS_CATEGORIES,
   NEWS_CATEGORY_MAP,
   SOURCE_TIER_LABELS,
+  isPublishedInBangkokDateRange,
   mapNewsCategoryToIncidentCategory,
 } from '../utils/newsCurator';
 import { fetchDailyNewsFeed, getVettedSourcesSummary } from '../utils/newsFeedClient';
 import { sanitizeHttpUrl } from '../utils/safeHtml';
-import { formatThaiDateTime, toBangkokIso16 } from '../utils/thaiDateFormat';
+import { formatThaiDateTime, getBangkokYmd, toBangkokIso16 } from '../utils/thaiDateFormat';
 
 interface NewsHubPageProps {
   settings: AppSettings;
@@ -91,7 +93,9 @@ export function NewsHubPage({
   const [categoryFilter, setCategoryFilter] = useState<'all' | NewsCategoryId>('all');
   const [isocOnly, setIsocOnly] = useState(false);
   const [provinceFilter, setProvinceFilter] = useState('');
-  const [freshnessHours, setFreshnessHours] = useState<24 | 48 | 72 | 168>(72);
+  const [freshnessHours, setFreshnessHours] = useState<24 | 48 | 72 | 168 | 720>(720);
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [tierFilter, setTierFilter] = useState<'' | SourceTier>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [showTransparency, setShowTransparency] = useState(false);
@@ -101,6 +105,8 @@ export function NewsHubPage({
   const provinces = useMemo<string[]>(() => [...TARGET_PROVINCES], []);
   const vettedSources = useMemo(() => getVettedSourcesSummary(), []);
   const hasGasUrl = Boolean((settings.gasFetchUrl || settings.gasWebhookUrl).trim());
+  const todayYmd = useMemo(() => getBangkokYmd(new Date(nowMs)), [nowMs]);
+  const hasDateRange = Boolean(dateFrom || dateTo);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
@@ -109,7 +115,7 @@ export function NewsHubPage({
 
   useEffect(() => {
     setVisibleCount(12);
-  }, [categoryFilter, isocOnly, provinceFilter, freshnessHours, tierFilter, searchQuery]);
+  }, [categoryFilter, isocOnly, provinceFilter, freshnessHours, dateFrom, dateTo, tierFilter, searchQuery]);
 
   useEffect(() => {
     if (requestedCategory) {
@@ -159,12 +165,17 @@ export function NewsHubPage({
 
   const itemsInWindow = useMemo(() => {
     if (!feed) return [];
+    if (hasDateRange) {
+      return feed.items.filter((item) =>
+        isPublishedInBangkokDateRange(item.publishedAt, dateFrom, dateTo)
+      );
+    }
     const cutoff = nowMs - freshnessHours * 60 * 60 * 1000;
     return feed.items.filter((item) => {
       const t = new Date(item.publishedAt).getTime();
       return !Number.isNaN(t) && t >= cutoff;
     });
-  }, [feed, freshnessHours, nowMs]);
+  }, [feed, hasDateRange, dateFrom, dateTo, freshnessHours, nowMs]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<NewsCategoryId, number> = {
@@ -269,7 +280,8 @@ export function NewsHubPage({
     Boolean(provinceFilter) ||
     Boolean(tierFilter) ||
     searchQuery.trim() !== '' ||
-    freshnessHours !== 72;
+    hasDateRange ||
+    freshnessHours !== 720;
 
   const resetAllFilters = () => {
     setCategoryFilter('all');
@@ -277,7 +289,29 @@ export function NewsHubPage({
     setProvinceFilter('');
     setTierFilter('');
     setSearchQuery('');
-    setFreshnessHours(72);
+    setDateFrom('');
+    setDateTo('');
+    setFreshnessHours(720);
+  };
+
+  const handleSelectWindow = (hours: 24 | 48 | 72 | 168 | 720) => {
+    setDateFrom('');
+    setDateTo('');
+    setFreshnessHours(hours);
+  };
+
+  const handleDateFromChange = (nextFrom: string) => {
+    setDateFrom(nextFrom);
+    if (nextFrom && dateTo && nextFrom > dateTo) {
+      setDateTo(nextFrom);
+    }
+  };
+
+  const handleDateToChange = (nextTo: string) => {
+    setDateTo(nextTo);
+    if (nextTo && dateFrom && nextTo < dateFrom) {
+      setDateFrom(nextTo);
+    }
   };
 
   return (
@@ -419,18 +453,23 @@ export function NewsHubPage({
 
           <div>
             <label htmlFor="news-freshness-filter" className="sub-label">
-              ความสดใหม่ของข่าว
+              ช่วงเวลาย้อนหลัง
             </label>
             <select
               id="news-freshness-filter"
               className="form-select"
-              value={freshnessHours}
-              onChange={(e) => setFreshnessHours(Number(e.target.value) as 24 | 48 | 72 | 168)}
+              value={hasDateRange ? 'custom' : String(freshnessHours)}
+              onChange={(e) => {
+                if (e.target.value === 'custom') return;
+                handleSelectWindow(Number(e.target.value) as 24 | 48 | 72 | 168 | 720);
+              }}
             >
-              <option value={24}>24 ชั่วโมงล่าสุด (วันนี้)</option>
-              <option value={48}>48 ชั่วโมงล่าสุด</option>
-              <option value={72}>3 วันล่าสุด (72 ชม.)</option>
-              <option value={168}>7 วันล่าสุด (รวมข่าวชี้แจง กอ.รมน.)</option>
+              <option value="24">24 ชั่วโมงล่าสุด (วันนี้)</option>
+              <option value="48">48 ชั่วโมงล่าสุด</option>
+              <option value="72">3 วันล่าสุด (72 ชม.)</option>
+              <option value="168">7 วันล่าสุด</option>
+              <option value="720">30 วันล่าสุด (ย้อนหลัง 30 วัน)</option>
+              {hasDateRange && <option value="custom">กำหนดช่วงวันที่เอง</option>}
             </select>
           </div>
 
@@ -452,6 +491,74 @@ export function NewsHubPage({
           </div>
         </div>
 
+        <div className="news-date-filter-row">
+          <span className="news-date-label">
+            <Calendar size={14} aria-hidden="true" />
+            <span>กรองตามวันที่:</span>
+          </span>
+          <div className="news-date-inputs">
+            <input
+              id="news-date-from"
+              type="date"
+              className="form-input news-date-input"
+              value={dateFrom}
+              max={dateTo || todayYmd}
+              aria-label="ตั้งแต่วันที่"
+              onChange={(e) => handleDateFromChange(e.target.value)}
+            />
+            <span className="news-date-sep">ถึง</span>
+            <input
+              id="news-date-to"
+              type="date"
+              className="form-input news-date-input"
+              value={dateTo}
+              min={dateFrom || undefined}
+              max={todayYmd}
+              aria-label="ถึงวันที่"
+              onChange={(e) => handleDateToChange(e.target.value)}
+            />
+            {hasDateRange && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => {
+                  setDateFrom('');
+                  setDateTo('');
+                }}
+              >
+                <X size={13} aria-hidden="true" />
+                <span>ล้างวันที่</span>
+              </button>
+            )}
+          </div>
+          <div className="news-date-presets" role="group" aria-label="เลือกช่วงวันที่ด่วน">
+            <button
+              type="button"
+              className={`news-preset-btn ${!hasDateRange && freshnessHours === 24 ? 'active' : ''}`}
+              aria-pressed={!hasDateRange && freshnessHours === 24}
+              onClick={() => handleSelectWindow(24)}
+            >
+              วันนี้
+            </button>
+            <button
+              type="button"
+              className={`news-preset-btn ${!hasDateRange && freshnessHours === 168 ? 'active' : ''}`}
+              aria-pressed={!hasDateRange && freshnessHours === 168}
+              onClick={() => handleSelectWindow(168)}
+            >
+              7 วัน
+            </button>
+            <button
+              type="button"
+              className={`news-preset-btn ${!hasDateRange && freshnessHours === 720 ? 'active' : ''}`}
+              aria-pressed={!hasDateRange && freshnessHours === 720}
+              onClick={() => handleSelectWindow(720)}
+            >
+              30 วัน
+            </button>
+          </div>
+        </div>
+
         <div className="news-utility-bar">
           <div className="news-utility-left">
             <span className="news-result-count">
@@ -464,7 +571,7 @@ export function NewsHubPage({
               onClick={() => {
                 const next = !isocOnly;
                 setIsocOnly(next);
-                if (next && freshnessHours < 168) {
+                if (next && !hasDateRange && freshnessHours < 168) {
                   setFreshnessHours(168);
                 }
               }}
@@ -529,7 +636,7 @@ export function NewsHubPage({
           <Newspaper size={36} aria-hidden="true" />
           <h3>ไม่พบข่าวที่ตรงตามตัวกรอง</h3>
           <p>
-            ลองขยายกรอบเวลาเป็น 7 วัน หรือเลือกดูทุกจังหวัด / ทุกหมวดข่าว (ระบบคัดกรองเฉพาะข่าวที่มีเนื้อหาสาระจากสื่อที่ผ่านเกณฑ์เท่านั้น)
+            ลองขยายกรอบเวลาเป็น 30 วัน หรือล้างตัวกรองวันที่ / เลือกดูทุกจังหวัด / ทุกหมวดข่าว (ระบบคัดกรองเฉพาะข่าวที่มีเนื้อหาสาระจากสื่อที่ผ่านเกณฑ์เท่านั้น)
           </p>
           {hasActiveFilter && (
             <button type="button" className="btn btn-outline" onClick={resetAllFilters}>

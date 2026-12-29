@@ -1,4 +1,5 @@
 import newsRules from '../data/newsRules.json';
+import { getBangkokYmd } from './thaiDateFormat';
 import type {
   CuratedNewsItem,
   NewsCategoryId,
@@ -456,4 +457,22 @@ export function mapNewsCategoryToIncidentCategory(
     return pick([/อุบัติเหตุ|ภัยพิบัติ/, /อื่นๆ/]) || availableCategories[0] || 'อื่นๆ';
   }
   return pick([/ข่าวสาร|เฝ้าระวัง/, /อื่นๆ/]) || availableCategories[0] || 'อื่นๆ';
+}
+
+/**
+ * Check whether an ISO timestamp falls inside an inclusive YYYY-MM-DD date range in Asia/Bangkok (UTC+7).
+ */
+export function isPublishedInBangkokDateRange(
+  publishedAt: string,
+  dateFrom?: string,
+  dateTo?: string
+): boolean {
+  const from = (dateFrom || '').trim();
+  const to = (dateTo || '').trim();
+  if (!from && !to) return true;
+  const ymd = getBangkokYmd(new Date(publishedAt));
+  if (!ymd) return false;
+  if (from && ymd < from) return false;
+  if (to && ymd > to) return false;
+  return true;
 }
