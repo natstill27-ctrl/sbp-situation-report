@@ -671,7 +671,9 @@ export function App() {
               effectiveTab === 'ipb' || effectiveTab === 'unified-map' ? 'wide-dashboard' : ''
             }`}
           >
-            <GovBreadcrumb activeTab={effectiveTab} onGoHome={() => handleGoHome('all')} />
+            {effectiveTab !== 'news-hub' && (
+              <GovBreadcrumb activeTab={effectiveTab} onGoHome={() => handleGoHome('all')} />
+            )}
             {startupNotice && (
               <div className="inline-alert info startup-banner" role="status">
                 <span>{startupNotice}</span>

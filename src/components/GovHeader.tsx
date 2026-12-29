@@ -4,15 +4,18 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Contrast,
   FilePlus2,
   Globe2,
   Home,
   Lock,
   Map as MapIcon,
   Menu,
+  Moon,
   Newspaper,
   NotebookPen,
   Settings,
+  Sun,
   Unlock,
   X,
 } from 'lucide-react';
@@ -43,13 +46,13 @@ export const TAB_BREADCRUMBS: Record<ActiveTab, { group: string; title: string }
 };
 
 const TOPBAR_TITLES: Record<ActiveTab, string> = {
-  'news-hub': 'ศูนย์ข่าวกรองรายวัน (7 หมวดข่าว • 7 จังหวัดภาคใต้ตอนล่าง)',
-  'unified-map': 'แผนที่สรุปสถานการณ์รวม 7 จังหวัด (การประชุม บน.56)',
-  'daily-log': 'บันทึกเหตุการณ์ประจำวันของแผนก (ซิงก์ชีทแยก 7 หมวดอัตโนมัติ)',
-  entry: 'บันทึกเหตุการณ์ IPB & จับพิกัดอัตโนมัติ',
-  ipb: 'แดชบอร์ด & แผนที่วิเคราะห์ IPB',
-  'map-list': 'คลังรายการเหตุการณ์ & ส่งออกข้อมูล',
-  settings: 'ตั้งค่าระบบและเชื่อมต่อข้อมูล',
+  'news-hub': 'ศูนย์ข่าวกรองรายวัน',
+  'unified-map': 'แผนที่สรุปสถานการณ์รวม 7 จังหวัด',
+  'daily-log': 'บันทึกประจำวันแผนก (7 หมวด)',
+  entry: 'บันทึกเหตุการณ์ IPB',
+  ipb: 'แดชบอร์ด & แผนที่ IPB',
+  'map-list': 'คลังรายการเหตุการณ์',
+  settings: 'ตั้งค่าระบบ & เชื่อมข้อมูล',
 };
 
 interface SidebarProps {
@@ -420,8 +423,10 @@ export function GovHeader({
           className="w56-ctl-btn"
           onClick={onToggleTheme}
           aria-label={themeDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
+          title={themeDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
         >
-          <span>{themeDark ? '☀ โหมดสว่าง' : '☾ โหมดมืด'}</span>
+          {themeDark ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+          <span>{themeDark ? 'สว่าง' : 'มืด'}</span>
         </button>
 
         <div className="w56-font-wrap">
@@ -467,7 +472,8 @@ export function GovHeader({
           aria-pressed={highContrast}
           title="สลับโหมดความเปรียบต่างสูง"
         >
-          <span>{highContrast ? 'สีปกติ' : 'สีชัดพิเศษ'}</span>
+          <Contrast size={14} aria-hidden="true" />
+          <span>{highContrast ? 'สีปกติ' : 'สีชัด'}</span>
         </button>
 
         {staffUnlocked && (

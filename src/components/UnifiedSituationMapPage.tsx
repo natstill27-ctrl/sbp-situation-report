@@ -3,12 +3,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   Crosshair,
-  Layers,
+  Filter,
   MapPin,
   NotebookPen,
   RefreshCw,
   Search,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import type { AppSettings, IncidentRecord, WatchAlertRecord } from '../types/incident';
 import type { CuratedNewsItem, DailyLogRecord, NewsCategoryId } from '../types/news';
@@ -593,16 +594,29 @@ export function UnifiedSituationMapPage({
     return { news, logs, ipb };
   }, [filteredPins]);
 
+  const hasActiveFilter =
+    Boolean(provinceFilter) ||
+    categoryFilter !== 'all' ||
+    timeWindowDays !== 30 ||
+    searchQuery.trim() !== '';
+
+  const resetFilters = () => {
+    setProvinceFilter('');
+    setCategoryFilter('all');
+    setTimeWindowDays(30);
+    setSearchQuery('');
+  };
+
   return (
     <section aria-labelledby="unified-map-heading" className="page-section">
-      <div className="gov-card news-hub-hero" style={{ marginBottom: '1rem' }}>
+      <div className="gov-card news-hub-hero" style={{ marginBottom: '0.9rem' }}>
         <div className="news-hub-hero-top">
           <div>
             <h2 id="unified-map-heading" className="section-title">
-              แผนที่สรุปสถานการณ์รวม 7 จังหวัดภาคใต้ตอนล่าง (สำหรับการประชุม บน.56)
+              แผนที่สรุปสถานการณ์รวม 7 จังหวัดภาคใต้ตอนล่าง
             </h2>
             <p className="section-subtitle">
-              บูรณาการข่าวกรองรายวัน บันทึกเหตุการณ์ประจำวันของแผนก ผขว. เหตุการณ์ IPB และพื้นที่เฝ้าระวังไว้ในแผนที่เดียว พร้อมตัวกรองเปิด/ปิดแต่ละชั้นข้อมูล
+              กดที่การ์ดด้านล่างเพื่อเปิดหรือปิดชั้นข้อมูลแต่ละประเภทบนแผนที่ทันที
             </p>
           </div>
           <div className="news-hub-actions">
@@ -624,180 +638,215 @@ export function UnifiedSituationMapPage({
           </div>
         </div>
 
-        {/* 4 Briefing KPI Cards */}
-        <div className="unified-kpi-grid">
-          <div className="unified-kpi-card kpi-blue">
-            <span className="unified-kpi-label">ข่าวรายวันจากสื่อที่คัดกรอง</span>
-            <strong className="unified-kpi-val">{countBySource.news}</strong>
-          </div>
-          <div className="unified-kpi-card kpi-gold">
-            <span className="unified-kpi-label">บันทึกประจำวันแผนก (7 หมวด)</span>
-            <strong className="unified-kpi-val">{countBySource.logs}</strong>
-          </div>
-          <div className="unified-kpi-card kpi-red">
-            <span className="unified-kpi-label">เหตุการณ์ IPB</span>
-            <strong className="unified-kpi-val">{countBySource.ipb}</strong>
-          </div>
-          <div className="unified-kpi-card kpi-amber">
-            <span className="unified-kpi-label">เขตเฝ้าระวังปัจจุบัน</span>
-            <strong className="unified-kpi-val">{activeWatchAlerts.length}</strong>
-          </div>
-        </div>
-      </div>
-
-      {/* Layer Toggles & Filters */}
-      <div className="gov-card" style={{ marginBottom: '1rem' }}>
-        <div className="unified-layer-bar" role="group" aria-label="เปิดปิดชั้นข้อมูลบนแผนที่">
-          <span className="unified-layer-title">
-            <Layers size={15} aria-hidden="true" />
-            <span>ชั้นข้อมูลแผนที่:</span>
-          </span>
+        {/* 4 Interactive Layer KPI Toggle Cards (merges KPI summary + layer toggles) */}
+        <div className="unified-kpi-grid" role="group" aria-label="เปิดหรือปิดชั้นข้อมูลบนแผนที่">
           <button
             type="button"
-            className={`news-cat-pill ${showNewsLayer ? 'active' : ''}`}
+            className={`unified-kpi-card unified-kpi-toggle kpi-blue ${showNewsLayer ? 'is-on' : 'is-off'}`}
             aria-pressed={showNewsLayer}
             onClick={() => setShowNewsLayer((v) => !v)}
           >
-            <span className="legend-dot news" aria-hidden="true" />
-            <span>ข่าวกรองรายวัน ({newsItems.length})</span>
+            <span className="unified-kpi-head">
+              <span className="unified-kpi-label">
+                <span className="legend-dot news" aria-hidden="true" />
+                <span>ข่าวรายวันคัดกรอง</span>
+              </span>
+              <span className={`unified-kpi-status ${showNewsLayer ? 'on' : 'off'}`}>
+                {showNewsLayer ? 'แสดง' : 'ซ่อน'}
+              </span>
+            </span>
+            <strong className="unified-kpi-val">{countBySource.news}</strong>
           </button>
+
           <button
             type="button"
-            className={`news-cat-pill ${showDailyLogLayer ? 'active' : ''}`}
+            className={`unified-kpi-card unified-kpi-toggle kpi-gold ${showDailyLogLayer ? 'is-on' : 'is-off'}`}
             aria-pressed={showDailyLogLayer}
             onClick={() => setShowDailyLogLayer((v) => !v)}
           >
-            <span className="legend-dot daily-log" aria-hidden="true" />
-            <span>บันทึกประจำวันแผนก ({dailyLogs.length})</span>
+            <span className="unified-kpi-head">
+              <span className="unified-kpi-label">
+                <span className="legend-dot daily-log" aria-hidden="true" />
+                <span>บันทึกประจำวันแผนก</span>
+              </span>
+              <span className={`unified-kpi-status ${showDailyLogLayer ? 'on' : 'off'}`}>
+                {showDailyLogLayer ? 'แสดง' : 'ซ่อน'}
+              </span>
+            </span>
+            <strong className="unified-kpi-val">{countBySource.logs}</strong>
           </button>
+
           <button
             type="button"
-            className={`news-cat-pill ${showIpbLayer ? 'active' : ''}`}
+            className={`unified-kpi-card unified-kpi-toggle kpi-red ${showIpbLayer ? 'is-on' : 'is-off'}`}
             aria-pressed={showIpbLayer}
             onClick={() => setShowIpbLayer((v) => !v)}
           >
-            <span className="legend-dot ipb" aria-hidden="true" />
-            <span>เหตุการณ์ IPB ({incidents.length})</span>
+            <span className="unified-kpi-head">
+              <span className="unified-kpi-label">
+                <span className="legend-dot ipb" aria-hidden="true" />
+                <span>เหตุการณ์ IPB</span>
+              </span>
+              <span className={`unified-kpi-status ${showIpbLayer ? 'on' : 'off'}`}>
+                {showIpbLayer ? 'แสดง' : 'ซ่อน'}
+              </span>
+            </span>
+            <strong className="unified-kpi-val">{countBySource.ipb}</strong>
           </button>
+
           <button
             type="button"
-            className={`news-cat-pill ${showWatchLayer ? 'active' : ''}`}
+            className={`unified-kpi-card unified-kpi-toggle kpi-amber ${showWatchLayer ? 'is-on' : 'is-off'}`}
             aria-pressed={showWatchLayer}
             onClick={() => setShowWatchLayer((v) => !v)}
           >
-            <ShieldAlert size={13} aria-hidden="true" />
-            <span>เขตเฝ้าระวัง ({activeWatchAlerts.length})</span>
+            <span className="unified-kpi-head">
+              <span className="unified-kpi-label">
+                <ShieldAlert size={13} aria-hidden="true" />
+                <span>เขตเฝ้าระวัง</span>
+              </span>
+              <span className={`unified-kpi-status ${showWatchLayer ? 'on' : 'off'}`}>
+                {showWatchLayer ? 'แสดง' : 'ซ่อน'}
+              </span>
+            </span>
+            <strong className="unified-kpi-val">{activeWatchAlerts.length}</strong>
           </button>
-          <button
-            type="button"
-            className={`news-cat-pill ${showBoundaries ? 'active' : ''}`}
-            aria-pressed={showBoundaries}
-            onClick={() => setShowBoundaries((v) => !v)}
-          >
-            <span>ขอบเขต 77 อำเภอ</span>
-          </button>
-        </div>
-
-        <div className="unified-filter-grid">
-          <div>
-            <label htmlFor="unified-search" className="sub-label">
-              ค้นหาบนแผนที่ (หัวข้อ / อำเภอ / แหล่งข่าว)
-            </label>
-            <div className="input-with-icon">
-              <Search size={15} aria-hidden="true" />
-              <input
-                id="unified-search"
-                type="text"
-                className="form-input"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="เช่น สะเดา, กอ.รมน., น้ำท่วม..."
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="unified-prov" className="sub-label">
-              จังหวัด
-            </label>
-            <select
-              id="unified-prov"
-              className="form-select"
-              value={provinceFilter}
-              onChange={(e) => setProvinceFilter(e.target.value)}
-            >
-              <option value="">ทุกจังหวัด (7 จังหวัด)</option>
-              {provinces.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="unified-cat" className="sub-label">
-              หมวดข่าวกรอง (7 หมวด)
-            </label>
-            <select
-              id="unified-cat"
-              className="form-select"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value as 'all' | NewsCategoryId)}
-            >
-              <option value="all">ทุกหมวด / ทั้งหมด</option>
-              {NEWS_CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="unified-window" className="sub-label">
-              ห้วงเวลา
-            </label>
-            <select
-              id="unified-window"
-              className="form-select"
-              value={timeWindowDays}
-              onChange={(e) => setTimeWindowDays(Number(e.target.value) as 7 | 30 | 90 | 0)}
-            >
-              <option value={7}>7 วันล่าสุด</option>
-              <option value={30}>30 วันล่าสุด</option>
-              <option value={90}>90 วันล่าสุด</option>
-              <option value={0}>ทั้งหมด</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="unified-basemap" className="sub-label">
-              แผนที่พื้นหลัง
-            </label>
-            <select
-              id="unified-basemap"
-              className="form-select"
-              value={basemap}
-              onChange={(e) => setBasemap(e.target.value as BasemapType)}
-            >
-              <option value="osm">แผนที่ถนนมาตรฐาน (OSM)</option>
-              <option value="satellite">ภาพถ่ายดาวเทียม (Esri)</option>
-              <option value="topo">แผนที่ภูมิประเทศ (Topo)</option>
-            </select>
-          </div>
         </div>
       </div>
 
-      {/* Main Unified Leaflet Map */}
-      <div className="gov-card" style={{ padding: '0.75rem', marginBottom: '1rem' }}>
+      {/* Main Unified Leaflet Map with Integrated Compact Toolbar */}
+      <div className="gov-card unified-map-card">
+        <div className="unified-map-toolbar">
+          <div className="unified-filter-grid">
+            <div>
+              <label htmlFor="unified-search" className="sub-label">
+                ค้นหาบนแผนที่ (หัวข้อ / อำเภอ / แหล่งข่าว)
+              </label>
+              <div className={`input-with-icon ${searchQuery ? 'has-clear' : ''}`}>
+                <Search size={15} aria-hidden="true" />
+                <input
+                  id="unified-search"
+                  type="text"
+                  className="form-input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="เช่น สะเดา, กอ.รมน., น้ำท่วม..."
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="input-clear-btn"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="ล้างคำค้นหา"
+                    title="ล้างคำค้นหา"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="unified-prov" className="sub-label">
+                จังหวัด
+              </label>
+              <select
+                id="unified-prov"
+                className="form-select"
+                value={provinceFilter}
+                onChange={(e) => setProvinceFilter(e.target.value)}
+              >
+                <option value="">ทุกจังหวัด (7 จังหวัด)</option>
+                {provinces.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="unified-cat" className="sub-label">
+                หมวดข่าวกรอง (7 หมวด)
+              </label>
+              <select
+                id="unified-cat"
+                className="form-select"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as 'all' | NewsCategoryId)}
+              >
+                <option value="all">ทุกหมวด / ทั้งหมด</option>
+                {NEWS_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="unified-window" className="sub-label">
+                ห้วงเวลา
+              </label>
+              <select
+                id="unified-window"
+                className="form-select"
+                value={timeWindowDays}
+                onChange={(e) => setTimeWindowDays(Number(e.target.value) as 7 | 30 | 90 | 0)}
+              >
+                <option value={7}>7 วันล่าสุด</option>
+                <option value={30}>30 วันล่าสุด</option>
+                <option value={90}>90 วันล่าสุด</option>
+                <option value={0}>ทั้งหมด</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="unified-basemap" className="sub-label">
+                แผนที่พื้นหลัง
+              </label>
+              <select
+                id="unified-basemap"
+                className="form-select"
+                value={basemap}
+                onChange={(e) => setBasemap(e.target.value as BasemapType)}
+              >
+                <option value="osm">แผนที่ถนนมาตรฐาน (OSM)</option>
+                <option value="satellite">ภาพถ่ายดาวเทียม (Esri)</option>
+                <option value="topo">แผนที่ภูมิประเทศ (Topo)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="unified-toolbar-meta">
+            <div className="unified-toolbar-chips">
+              <button
+                type="button"
+                className={`news-cat-pill ${showBoundaries ? 'active' : ''}`}
+                aria-pressed={showBoundaries}
+                onClick={() => setShowBoundaries((v) => !v)}
+              >
+                <span>ขอบเขต 77 อำเภอ</span>
+              </button>
+              {hasActiveFilter && (
+                <button type="button" className="btn btn-sm btn-outline" onClick={resetFilters}>
+                  <Filter size={14} aria-hidden="true" />
+                  <span>ล้างตัวกรอง</span>
+                </button>
+              )}
+            </div>
+            <span className="unified-legend-note">
+              แสดงบนแผนที่ <strong>{mappablePins.length}</strong> / {filteredPins.length} รายการ
+            </span>
+          </div>
+        </div>
+
         <p className="map-usage-hint">
-          วิธีใช้แผนที่: กดที่จุดสีบนแผนที่เพื่ออ่านสรุปข่าว • กดปุ่มหมวดด้านบนเพื่อเปิดหรือปิดข้อมูลแต่ละประเภท
+          กดที่จุดสีบนแผนที่เพื่ออ่านสรุปข่าว • กดการ์ดด้านบนเพื่อเปิดหรือปิดชั้นข้อมูล
         </p>
         <div
           ref={mapContainerRef}
-          className="leaflet-map-frame"
-          style={{ height: '540px', width: '100%', borderRadius: '10px' }}
+          className="leaflet-map-frame unified-map-canvas"
           aria-label="แผนที่สรุปสถานการณ์รวม 7 จังหวัดภาคใต้ตอนล่าง"
         />
         <div className="unified-legend-strip">
@@ -809,9 +858,6 @@ export function UnifiedSituationMapPage({
           </span>
           <span>
             <span className="legend-dot ipb" aria-hidden="true" /> หมุดขอบดำ = เหตุการณ์ IPB
-          </span>
-          <span className="unified-legend-note">
-            แสดงบนแผนที่แล้ว {mappablePins.length} / {filteredPins.length} รายการ
           </span>
         </div>
         <div className="unified-cat-legend" aria-label="ความหมายสีของ 7 หมวดข่าว">
@@ -862,7 +908,11 @@ export function UnifiedSituationMapPage({
                   .filter(Boolean)
                   .join(' ');
                 return (
-                  <div key={pin.uid} className="unified-list-row">
+                  <div
+                    key={pin.uid}
+                    className="unified-list-row"
+                    style={{ '--cat-color': pin.color } as React.CSSProperties}
+                  >
                     <div className="unified-list-main">
                       <div className="unified-list-badges">
                         <span

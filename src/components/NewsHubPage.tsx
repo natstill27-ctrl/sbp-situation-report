@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlignLeft,
   Check,
   ChevronDown,
   ChevronUp,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { TARGET_PROVINCES } from '../data/geoMeta';
 import type { AppSettings } from '../types/incident';
@@ -261,21 +263,41 @@ export function NewsHubPage({
   const generatedLabel = generatedBkkIso
     ? formatThaiDateTime(generatedBkkIso, { shortMonth: true })
     : '-';
+  const hasActiveFilter =
+    categoryFilter !== 'all' ||
+    isocOnly ||
+    Boolean(provinceFilter) ||
+    Boolean(tierFilter) ||
+    searchQuery.trim() !== '' ||
+    freshnessHours !== 72;
+
+  const resetAllFilters = () => {
+    setCategoryFilter('all');
+    setIsocOnly(false);
+    setProvinceFilter('');
+    setTierFilter('');
+    setSearchQuery('');
+    setFreshnessHours(72);
+  };
 
   return (
     <section aria-labelledby="news-hub-heading" className="page-section">
-      {/* Editorial Header Banner */}
+      {/* Compact Editorial Hero + Single-Row Category Strip */}
       <div className="gov-card news-hub-hero">
         <div className="news-hub-hero-top">
           <div>
             <h2 id="news-hub-heading" className="section-title">
-              ศูนย์ข่าวกรองรายวัน 7 จังหวัดภาคใต้ตอนล่าง
+              ข่าวกรองรายวัน 7 จังหวัดภาคใต้ตอนล่าง
             </h2>
             <p className="section-subtitle">
-              รวมข่าวคัดกรองที่เชื่อถือได้ สรุปสั้นอ่านเข้าใจง่ายใน 1 ย่อหน้า กดเลือกหมวดข่าวหรือจังหวัดที่ต้องการได้ทันที
+              คัดกรองเฉพาะแหล่งข่าวเชื่อถือได้ สรุปกระชับอ่านจบไวในย่อหน้าเดียว
             </p>
           </div>
           <div className="news-hub-actions">
+            <span className="news-updated-badge">
+              <Clock size={14} aria-hidden="true" />
+              <span>อัปเดต {generatedLabel}</span>
+            </span>
             {onOpenUnifiedMap && (
               <button type="button" className="btn btn-outline" onClick={onOpenUnifiedMap}>
                 <Globe2 size={16} aria-hidden="true" />
@@ -283,24 +305,16 @@ export function NewsHubPage({
               </button>
             )}
             {onOpenHelp && (
-              <button type="button" className="btn btn-outline" onClick={onOpenHelp}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={onOpenHelp}
+                title="วิธีใช้งานเบื้องต้น"
+              >
                 <HelpCircle size={16} aria-hidden="true" />
-                <span>วิธีใช้งานเบื้องต้น</span>
+                <span>คู่มือ</span>
               </button>
             )}
-            <button
-              type="button"
-              className={`btn btn-outline news-view-toggle ${briefView === 'nia' ? 'active' : ''}`}
-              onClick={() => setBriefView((v) => (v === 'nia' ? '5w1h' : 'nia'))}
-              aria-pressed={briefView === 'nia'}
-            >
-              <ListChecks size={16} aria-hidden="true" />
-              <span>{briefView === 'nia' ? 'รูปแบบ: ย่อหน้าเดียว' : 'รูปแบบ: แยกหัวข้อ'}</span>
-            </button>
-            <span className="news-updated-badge">
-              <Clock size={14} aria-hidden="true" />
-              <span>อัปเดตล่าสุด: {generatedLabel}</span>
-            </span>
             <button
               type="button"
               className="btn btn-primary"
@@ -313,20 +327,21 @@ export function NewsHubPage({
           </div>
         </div>
 
-        {/* Balanced 8-Card Selector Grid (All + 7 Categories = 4x2) */}
-        <div className="news-kpi-grid" role="group" aria-label="ตัวกรองหมวดข่าวกรอง">
+        {/* Single Unified 4x2 Category Selector Strip (replaces duplicate KPI grid + pills) */}
+        <div className="news-cat-strip" role="group" aria-label="ตัวกรองหมวดข่าวกรอง">
           <button
             type="button"
-            className={`news-kpi-card news-kpi-card-all ${categoryFilter === 'all' ? 'active' : ''}`}
+            className={`news-cat-tile ${categoryFilter === 'all' ? 'active' : ''}`}
             style={{ '--cat-color': '#1d5bb8', '--cat-bg': '#e8f0fc' } as React.CSSProperties}
             onClick={() => setCategoryFilter('all')}
             aria-pressed={categoryFilter === 'all'}
+            title="แสดงข่าวคัดกรองทั้ง 7 หมวดใน 7 จังหวัดภาคใต้ตอนล่าง"
           >
-            <div className="news-kpi-top">
-              <span className="news-kpi-label">ข่าวทั้งหมดทุกหมวด</span>
-              <span className="news-kpi-count">{itemsInWindow.length}</span>
-            </div>
-            <p className="news-kpi-desc">แสดงข่าวคัดกรองทั้ง 7 หมวดใน 7 จังหวัดภาคใต้ตอนล่าง</p>
+            <span className="news-cat-tile-left">
+              <span className="news-cat-tile-dot" aria-hidden="true" />
+              <span className="news-cat-tile-label">ทั้งหมดทุกหมวด</span>
+            </span>
+            <span className="news-cat-tile-count">{itemsInWindow.length}</span>
           </button>
           {NEWS_CATEGORIES.map((cat) => {
             const active = categoryFilter === cat.id;
@@ -334,76 +349,31 @@ export function NewsHubPage({
               <button
                 key={cat.id}
                 type="button"
-                className={`news-kpi-card ${active ? 'active' : ''}`}
+                className={`news-cat-tile ${active ? 'active' : ''}`}
                 style={{ '--cat-color': cat.color, '--cat-bg': cat.bgColor } as React.CSSProperties}
                 onClick={() => setCategoryFilter(active ? 'all' : cat.id)}
                 aria-pressed={active}
+                title={`${cat.label}: ${cat.description}`}
               >
-                <div className="news-kpi-top">
-                  <span className="news-kpi-label">{cat.label}</span>
-                  <span className="news-kpi-count">{categoryCounts[cat.id]}</span>
-                </div>
-                <p className="news-kpi-desc">{cat.description}</p>
+                <span className="news-cat-tile-left">
+                  <span className="news-cat-tile-dot" aria-hidden="true" />
+                  <span className="news-cat-tile-label">{cat.shortLabel}</span>
+                </span>
+                <span className="news-cat-tile-count">{categoryCounts[cat.id]}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Filter Bar */}
+      {/* Unified Sleek Filter & Utility Bar */}
       <div className="gov-card news-filter-bar">
-        <div className="news-pills-toolbar">
-          <div className="news-cat-pills" role="tablist" aria-label="เลือกหมวดข่าว">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={categoryFilter === 'all'}
-              className={`news-cat-pill ${categoryFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setCategoryFilter('all')}
-            >
-              <span>ทั้งหมด</span>
-              <span className="news-pill-count">{itemsInWindow.length}</span>
-            </button>
-            {NEWS_CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                aria-selected={categoryFilter === cat.id}
-                className={`news-cat-pill ${categoryFilter === cat.id ? 'active' : ''}`}
-                onClick={() => setCategoryFilter(cat.id)}
-              >
-                <span>{cat.shortLabel}</span>
-                <span className="news-pill-count">{categoryCounts[cat.id]}</span>
-              </button>
-            ))}
-          </div>
-          <div className="news-filter-extra-chips">
-            <button
-              type="button"
-              className={`news-cat-pill ${isocOnly ? 'active' : ''}`}
-              aria-pressed={isocOnly}
-              onClick={() => {
-                const next = !isocOnly;
-                setIsocOnly(next);
-                if (next && freshnessHours < 168) {
-                  setFreshnessHours(168);
-                }
-              }}
-              title="กรองเฉพาะข่าวทางการจากศูนย์ประชาสัมพันธ์ กอ.รมน.ภาค 4 สน."
-            >
-              <span>เฉพาะ กอ.รมน.ภาค 4 สน.</span>
-              <span className="news-pill-count">{isocCount}</span>
-            </button>
-          </div>
-        </div>
-
         <div className="news-filter-controls">
           <div className="search-box-wrap">
             <label htmlFor="news-search" className="sub-label">
               ค้นหาหัวข้อข่าว / อำเภอ / แหล่งข่าว
             </label>
-            <div className="input-with-icon">
+            <div className={`input-with-icon ${searchQuery ? 'has-clear' : ''}`}>
               <Search size={16} aria-hidden="true" />
               <input
                 id="news-search"
@@ -413,6 +383,17 @@ export function NewsHubPage({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="เช่น กอ.รมน., หาดใหญ่, ยางพารา, ยาบ้า..."
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="input-clear-btn"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="ล้างคำค้นหา"
+                  title="ล้างคำค้นหา"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -470,6 +451,57 @@ export function NewsHubPage({
             </select>
           </div>
         </div>
+
+        <div className="news-utility-bar">
+          <div className="news-utility-left">
+            <span className="news-result-count">
+              พบ <strong>{filteredItems.length}</strong> จาก {itemsInWindow.length} ข่าว
+            </span>
+            <button
+              type="button"
+              className={`news-cat-pill ${isocOnly ? 'active' : ''}`}
+              aria-pressed={isocOnly}
+              onClick={() => {
+                const next = !isocOnly;
+                setIsocOnly(next);
+                if (next && freshnessHours < 168) {
+                  setFreshnessHours(168);
+                }
+              }}
+              title="กรองเฉพาะข่าวทางการจากศูนย์ประชาสัมพันธ์ กอ.รมน.ภาค 4 สน."
+            >
+              <span>เฉพาะ กอ.รมน.ภาค 4 สน.</span>
+              <span className="news-pill-count">{isocCount}</span>
+            </button>
+            {hasActiveFilter && (
+              <button type="button" className="btn btn-sm btn-outline" onClick={resetAllFilters}>
+                <Filter size={14} aria-hidden="true" />
+                <span>ล้างตัวกรอง</span>
+              </button>
+            )}
+          </div>
+
+          <div className="w56-segmented" role="group" aria-label="รูปแบบการแสดงสรุปข่าว">
+            <button
+              type="button"
+              className={`w56-seg-btn ${briefView === 'nia' ? 'active' : ''}`}
+              aria-pressed={briefView === 'nia'}
+              onClick={() => setBriefView('nia')}
+            >
+              <AlignLeft size={14} aria-hidden="true" />
+              <span>ย่อหน้าเดียว</span>
+            </button>
+            <button
+              type="button"
+              className={`w56-seg-btn ${briefView === '5w1h' ? 'active' : ''}`}
+              aria-pressed={briefView === '5w1h'}
+              onClick={() => setBriefView('5w1h')}
+            >
+              <ListChecks size={14} aria-hidden="true" />
+              <span>แยกหัวข้อ 5W1H</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {loadError && (
@@ -480,29 +512,27 @@ export function NewsHubPage({
 
       {/* News Feed List */}
       {loading ? (
-        <div className="gov-card loading-card" role="status">
-          กำลังโหลดและคัดกรองข่าวสารรายวัน...
+        <div className="news-skeleton-grid" role="status" aria-busy="true">
+          <span className="sr-only">กำลังโหลดและคัดกรองข่าวสารรายวัน...</span>
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className="gov-card news-skeleton-card" aria-hidden="true">
+              <div className="skel-line skel-sm" />
+              <div className="skel-line skel-title" />
+              <div className="skel-line skel-md" />
+              <div className="skel-line skel-lg" />
+              <div className="skel-line skel-lg short" />
+            </div>
+          ))}
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="gov-card empty-state-card">
           <Newspaper size={36} aria-hidden="true" />
           <h3>ไม่พบข่าวที่ตรงตามตัวกรอง</h3>
           <p>
-            ลองขยายกรอบเวลาเป็น 72 ชม. หรือเลือกดูทุกจังหวัด / ทุกหมวดข่าว (ระบบคัดกรองเฉพาะข่าวที่มีเนื้อหาสาระจากสื่อที่ผ่านเกณฑ์เท่านั้น)
+            ลองขยายกรอบเวลาเป็น 7 วัน หรือเลือกดูทุกจังหวัด / ทุกหมวดข่าว (ระบบคัดกรองเฉพาะข่าวที่มีเนื้อหาสาระจากสื่อที่ผ่านเกณฑ์เท่านั้น)
           </p>
-          {(categoryFilter !== 'all' || isocOnly || provinceFilter || tierFilter || searchQuery || freshnessHours !== 72) && (
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => {
-                setCategoryFilter('all');
-                setIsocOnly(false);
-                setProvinceFilter('');
-                setTierFilter('');
-                setSearchQuery('');
-                setFreshnessHours(72);
-              }}
-            >
+          {hasActiveFilter && (
+            <button type="button" className="btn btn-outline" onClick={resetAllFilters}>
               <Filter size={15} aria-hidden="true" />
               <span>ล้างตัวกรองทั้งหมด</span>
             </button>
@@ -524,9 +554,13 @@ export function NewsHubPage({
                     ? 'สื่อหลัก'
                     : 'สื่อท้องถิ่น';
               return (
-                <article key={item.id} className="gov-card news-item-card">
+                <article
+                  key={item.id}
+                  className="gov-card news-item-card"
+                  style={{ '--cat-color': meta.color } as React.CSSProperties}
+                >
                   <div className="news-card-meta-top">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.38rem', flexWrap: 'wrap' }}>
+                    <div className="news-card-tags">
                       <span
                         className="news-cat-badge"
                         style={{ color: meta.color, backgroundColor: meta.bgColor }}
@@ -538,12 +572,6 @@ export function NewsHubPage({
                           จ.{p}
                         </span>
                       ))}
-                      <span
-                        className="news-reliability-code"
-                        title={`แหล่งข่าวระดับ ${reliability.code}: ${reliability.label}`}
-                      >
-                        {friendlyTier} ({reliability.code})
-                      </span>
                     </div>
                     <span className="news-age-text">{formatRelativeAge(item.publishedAt, nowMs)}</span>
                   </div>
@@ -552,12 +580,27 @@ export function NewsHubPage({
                     <div className="news-nia-body">
                       <h3 className="news-card-title">{nia.headline}</h3>
                       <p className="news-nia-meta">
-                        เผยแพร่เมื่อ : {nia.publishedLabel} | แหล่งข่าว : {item.sourceName}
+                        เผยแพร่เมื่อ : {nia.publishedLabel} • แหล่งข่าว : {item.sourceName} •{' '}
+                        <span
+                          className="news-source-tier-inline"
+                          title={`แหล่งข่าวระดับ ${reliability.code}: ${reliability.label}`}
+                        >
+                          {friendlyTier} ({reliability.code})
+                        </span>
                       </p>
                       <p className="news-nia-prose">{nia.paragraph}</p>
                     </div>
                   ) : (
                     <div className="news-5w1h-list" aria-label="แยกหัวข้อสรุปข่าว">
+                      <p className="news-nia-meta">
+                        เผยแพร่เมื่อ : {nia.publishedLabel} • แหล่งข่าว : {item.sourceName} •{' '}
+                        <span
+                          className="news-source-tier-inline"
+                          title={`แหล่งข่าวระดับ ${reliability.code}: ${reliability.label}`}
+                        >
+                          {friendlyTier} ({reliability.code})
+                        </span>
+                      </p>
                       <div className="news-5w1h-row">
                         <span className="news-5w1h-tag tag-what">เรื่องหลัก</span>
                         <span className="news-5w1h-text strong">{brief.what}</span>
@@ -582,7 +625,7 @@ export function NewsHubPage({
                   )}
 
                   <div className="news-card-footer">
-                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <div className="news-footer-group">
                       {safeLink && (
                         <a
                           href={safeLink}
@@ -596,7 +639,7 @@ export function NewsHubPage({
                       )}
                       <button
                         type="button"
-                        className="btn btn-sm btn-outline"
+                        className={`btn btn-sm btn-outline ${copiedNewsId === item.id ? 'btn-copied' : ''}`}
                         onClick={() => handleCopyBrief(item)}
                         title="คัดลอกสรุปข่าวส่งต่อทาง LINE"
                       >
@@ -609,7 +652,7 @@ export function NewsHubPage({
                       </button>
                     </div>
                     {staffUnlocked && (
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <div className="news-footer-group">
                         {onImportToDailyLog && (
                           <button
                             type="button"
