@@ -13,12 +13,12 @@ const WINDOW_HOURS = 720;
 const SOUTHPEACE_ENDPOINTS = [
   {
     label: 'กอ.รมน.ภาค 4 สน. (ข่าวชี้แจงเหตุการณ์)',
-    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=24&per_page=40',
+    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=24&per_page=40&_embed=wp:featuredmedia',
     hintCategory: 'security',
   },
   {
     label: 'กอ.รมน.ภาค 4 สน. (ข่าวประชาสัมพันธ์)',
-    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=23&categories_exclude=27,28,29,30&per_page=50',
+    url: 'https://www.southpeace.go.th/index.php?rest_route=/wp/v2/posts&categories=23&categories_exclude=27,28,29,30&per_page=50&_embed=wp:featuredmedia',
   },
 ];
 
@@ -69,7 +69,40 @@ const SUPPLEMENTARY_FEEDS = [
   { sourceName: 'ประชาชาติธุรกิจ', url: 'https://www.prachachat.net/feed' },
   { sourceName: 'Matichon Online', url: 'https://www.matichon.co.th/feed' },
   { sourceName: 'ไทยโพสต์', url: 'https://www.thaipost.net/feed/' },
+  { sourceName: 'The Standard', url: 'https://thestandard.co/feed/' },
+  { sourceName: 'The Active', url: 'https://theactive.thaipbs.or.th/feed/' },
 ];
+
+function sanitizeHttpsImageUrl(rawUrl) {
+  const clean = String(rawUrl || '').trim();
+  if (!clean) return '';
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:') return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
+function extractRssImageUrl(itemXml) {
+  const mediaMatch = itemXml.match(/<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i);
+  if (mediaMatch) {
+    const ok = sanitizeHttpsImageUrl(mediaMatch[1]);
+    if (ok) return ok;
+  }
+  const encMatch = itemXml.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]*>/i);
+  if (encMatch && /type=["']image\//i.test(encMatch[0])) {
+    const ok = sanitizeHttpsImageUrl(encMatch[1]);
+    if (ok) return ok;
+  }
+  const imgMatch = itemXml.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (imgMatch) {
+    const ok = sanitizeHttpsImageUrl(imgMatch[1]);
+    if (ok) return ok;
+  }
+  return '';
+}
 
 function decodeHtmlEntities(str) {
   return String(str || '')
@@ -274,12 +307,14 @@ async function fetchDirectRss({ sourceName, url }) {
     const link = extractTag(itemXml, 'link');
     const pubDate = extractTag(itemXml, 'pubDate');
     const desc = stripTrailingSource(extractTag(itemXml, 'description'), sourceName);
+    const imageUrl = extractRssImageUrl(itemXml);
     return {
       title,
       summary: desc && desc !== title ? desc : title,
       link,
       sourceName,
       publishedAt: pubDate ? new Date(pubDate).toISOString() : new Date().toISOString(),
+      ...(imageUrl ? { imageUrl } : {}),
     };
   });
 }
@@ -305,6 +340,13 @@ async function fetchSouthpeaceOfficial({ label, url, hintCategory }) {
     const isoDate = rawDate
       ? new Date(rawDate.endsWith('Z') ? rawDate : `${rawDate}Z`).toISOString()
       : new Date().toISOString();
+    const media = p?._embedded?.['wp:featuredmedia']?.[0];
+    const rawImg =
+      media?.media_details?.sizes?.medium_large?.source_url ||
+      media?.media_details?.sizes?.large?.source_url ||
+      media?.source_url ||
+      '';
+    const imageUrl = sanitizeHttpsImageUrl(rawImg);
     return {
       title,
       summary: rawLead && rawLead !== title ? rawLead : title,
@@ -312,6 +354,7 @@ async function fetchSouthpeaceOfficial({ label, url, hintCategory }) {
       sourceName: 'กอ.รมน.ภาค 4 สน.',
       publishedAt: isoDate,
       ...(hintCategory ? { queryHintCategory: hintCategory } : {}),
+      ...(imageUrl ? { imageUrl } : {}),
     };
   });
 }
@@ -325,7 +368,12 @@ async function loadExistingCuratedItems(nowMs, minMs) {
       if (!item.id || !item.title || !item.publishedAt || !item.category) continue;
       const pubMs = new Date(item.publishedAt).getTime();
       if (Number.isNaN(pubMs) || pubMs < minMs || pubMs > nowMs + 12 * 60 * 60 * 1000) continue;
-      collected.push({ ...item, publishedAt: new Date(pubMs).toISOString() });
+      const safeImageUrl = sanitizeHttpsImageUrl(item.imageUrl);
+      collected.push({
+        ...item,
+        publishedAt: new Date(pubMs).toISOString(),
+        ...(safeImageUrl ? { imageUrl: safeImageUrl } : {}),
+      });
     }
   };
 
@@ -438,6 +486,7 @@ async function main() {
     }
     const districtHint = extractDistrictHint(combined, rules);
 
+    const safeImageUrl = sanitizeHttpsImageUrl(raw.imageUrl);
     const item = {
       id: buildNewsId(title, raw.publishedAt),
       category,
@@ -450,6 +499,7 @@ async function main() {
       provinces: provinces.length > 0 ? provinces : ['ภาคใต้ตอนล่าง'],
       ...(districtHint ? { districtHint } : {}),
       score: score + tierPriority[src.tier],
+      ...(safeImageUrl ? { imageUrl: safeImageUrl } : {}),
     };
 
     const dupIdx = accepted.findIndex((ex) => isNearDuplicate(ex.title, item.title));
@@ -460,7 +510,12 @@ async function main() {
         tierPriority[item.sourceTier] * 100 + item.score >
         tierPriority[ex.sourceTier] * 100 + ex.score
       ) {
-        accepted[dupIdx] = item;
+        accepted[dupIdx] = {
+          ...item,
+          ...(!item.imageUrl && ex.imageUrl ? { imageUrl: ex.imageUrl } : {}),
+        };
+      } else if (!ex.imageUrl && item.imageUrl) {
+        accepted[dupIdx] = { ...ex, imageUrl: item.imageUrl };
       }
       continue;
     }
@@ -469,15 +524,25 @@ async function main() {
 
   const carriedItems = await loadExistingCuratedItems(nowMs, minMs);
   let carriedAdded = 0;
+  let carriedImagesBackfilled = 0;
   for (const prev of carriedItems) {
-    if (accepted.some((ex) => ex.id === prev.id || isNearDuplicate(ex.title, prev.title))) {
+    const matchIdx = accepted.findIndex(
+      (ex) => ex.id === prev.id || isNearDuplicate(ex.title, prev.title)
+    );
+    if (matchIdx >= 0) {
+      if (!accepted[matchIdx].imageUrl && prev.imageUrl) {
+        accepted[matchIdx] = { ...accepted[matchIdx], imageUrl: prev.imageUrl };
+        carriedImagesBackfilled++;
+      }
       continue;
     }
     accepted.push(prev);
     carriedAdded++;
   }
-  if (carriedAdded > 0) {
-    console.log(`Carried over ${carriedAdded} archived items within 30-day window`);
+  if (carriedAdded > 0 || carriedImagesBackfilled > 0) {
+    console.log(
+      `Carried over ${carriedAdded} archived items (backfilled ${carriedImagesBackfilled} images) within 30-day window`
+    );
   }
 
   accepted.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());

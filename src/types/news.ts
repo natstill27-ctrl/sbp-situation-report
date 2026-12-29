@@ -25,6 +25,7 @@ export interface RawNewsCandidate {
   sourceName: string;
   publishedAt: string; // ISO string
   queryHintCategory?: NewsCategoryId;
+  imageUrl?: string;
 }
 
 export interface CuratedNewsItem {
@@ -39,6 +40,7 @@ export interface CuratedNewsItem {
   provinces: string[];
   districtHint?: string;
   score: number;
+  imageUrl?: string;
 }
 
 export interface NewsCurationStats {

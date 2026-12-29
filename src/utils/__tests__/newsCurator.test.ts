@@ -219,4 +219,41 @@ describe('Wing 56 7-Province Detection & 5-Category Classification', () => {
     expect(res30d.items[0].link).toBe('https://example.com/recent-25d');
     expect(res30d.stats.excludedStaleCount).toBe(1);
   });
+
+  it('keeps only https imageUrl values and backfills images across duplicate stories', () => {
+    const now = new Date('2026-12-29T03:00:00Z').getTime();
+    const res = curateRawNewsItems(
+      [
+        {
+          title: 'ประชุมแผนพัฒนาเศรษฐกิจชายแดน จ.สงขลา ประจำปีงบประมาณใหม่',
+          link: 'https://example.com/a',
+          sourceName: 'Thai PBS',
+          publishedAt: new Date(now - 3600_000).toISOString(),
+          imageUrl: 'javascript:alert(1)',
+        },
+        {
+          title: 'ประชุมแผนพัฒนาเศรษฐกิจชายแดน จ.สงขลา ประจำปีงบประมาณใหม่',
+          link: 'https://example.com/b',
+          sourceName: 'HATYAI FOCUS',
+          publishedAt: new Date(now - 7200_000).toISOString(),
+          imageUrl: 'https://cdn.example.org/valid-photo.jpg',
+        },
+        {
+          title: 'กรมอุตุฯ เตือนคลื่นลมแรง จ.ตรัง ช่วงปลายสัปดาห์นี้',
+          link: 'https://example.com/c',
+          sourceName: 'Thai PBS',
+          publishedAt: new Date(now - 3600_000).toISOString(),
+          imageUrl: 'http://insecure.example.org/photo.jpg',
+        },
+      ],
+      { nowMs: now, windowHours: 720 }
+    );
+
+    expect(res.items).toHaveLength(2);
+    const econ = res.items.find((i) => i.category === 'economy');
+    const weather = res.items.find((i) => i.category === 'weather');
+    expect(econ?.sourceName).toBe('Thai PBS');
+    expect(econ?.imageUrl).toBe('https://cdn.example.org/valid-photo.jpg');
+    expect(weather?.imageUrl).toBeUndefined();
+  });
 });

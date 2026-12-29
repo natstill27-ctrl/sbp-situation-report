@@ -317,6 +317,18 @@ export interface CurateOptions {
 /**
  * Filter, classify, deduplicate, and sort raw news candidates into curated daily intelligence items.
  */
+function sanitizeHttpsImageUrl(rawUrl?: string): string {
+  const clean = (rawUrl || '').trim();
+  if (!clean) return '';
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:') return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
 export function curateRawNewsItems(
   candidates: RawNewsCandidate[],
   options: CurateOptions = {}
@@ -372,6 +384,7 @@ export function curateRawNewsItems(
       continue;
     }
     const districtHint = extractNewsDistrictHint(combinedText);
+    const safeImageUrl = sanitizeHttpsImageUrl(raw.imageUrl);
 
     const candidateItem: CuratedNewsItem = {
       id: buildNewsId(title, raw.publishedAt),
@@ -385,6 +398,7 @@ export function curateRawNewsItems(
       provinces: provinces.length > 0 ? provinces : ['ภาคใต้ตอนล่าง'],
       ...(districtHint ? { districtHint } : {}),
       score: score + TIER_PRIORITY[sourceEval.tier],
+      ...(safeImageUrl ? { imageUrl: safeImageUrl } : {}),
     };
 
     const dupIdx = accepted.findIndex((existing) =>
@@ -396,7 +410,12 @@ export function curateRawNewsItems(
       const existingRank = TIER_PRIORITY[existing.sourceTier] * 100 + existing.score;
       const newRank = TIER_PRIORITY[candidateItem.sourceTier] * 100 + candidateItem.score;
       if (newRank > existingRank) {
-        accepted[dupIdx] = candidateItem;
+        accepted[dupIdx] = {
+          ...candidateItem,
+          ...(!candidateItem.imageUrl && existing.imageUrl ? { imageUrl: existing.imageUrl } : {}),
+        };
+      } else if (!existing.imageUrl && candidateItem.imageUrl) {
+        accepted[dupIdx] = { ...existing, imageUrl: candidateItem.imageUrl };
       }
       continue;
     }
