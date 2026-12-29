@@ -69,6 +69,7 @@ const SUPPLEMENTARY_FEEDS = [
   { sourceName: 'ประชาชาติธุรกิจ', url: 'https://www.prachachat.net/feed' },
   { sourceName: 'Matichon Online', url: 'https://www.matichon.co.th/feed' },
   { sourceName: 'ไทยโพสต์', url: 'https://www.thaipost.net/feed/' },
+  { sourceName: 'ไทยรัฐ', url: 'https://www.thairath.co.th/rss/news' },
   { sourceName: 'The Standard', url: 'https://thestandard.co/feed/' },
   { sourceName: 'The Active', url: 'https://theactive.thaipbs.or.th/feed/' },
 ];

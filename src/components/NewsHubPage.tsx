@@ -27,7 +27,6 @@ import type {
   DailyLogDraft,
   DailyNewsFeed,
   NewsCategoryId,
-  NewsCategoryMeta,
   NewsToIncidentDraft,
   SourceTier,
 } from '../types/news';
@@ -81,11 +80,9 @@ function getSafeHttpsImage(url?: string): string | null {
 
 function NewsThumbnail({
   item,
-  meta,
   variant = 'card',
 }: {
   item: CuratedNewsItem;
-  meta: NewsCategoryMeta;
   variant?: 'lead' | 'card';
 }) {
   const safeImg = getSafeHttpsImage(item.imageUrl);
@@ -95,42 +92,23 @@ function NewsThumbnail({
     setImgFailed(false);
   }, [safeImg]);
 
-  const showPhoto = Boolean(safeImg && !imgFailed);
+  if (!safeImg || imgFailed) {
+    return null;
+  }
 
   return (
-    <div
-      className={`newsroom-thumb-wrap ${variant === 'lead' ? 'is-lead' : ''}`}
-      style={{ '--cat-color': meta.color, '--cat-bg': meta.bgColor } as React.CSSProperties}
-    >
-      {showPhoto ? (
-        <>
-          <img
-            src={safeImg!}
-            alt=""
-            loading={variant === 'lead' ? 'eager' : 'lazy'}
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="newsroom-thumb-img"
-            onError={() => setImgFailed(true)}
-          />
-          <div className="newsroom-thumb-scrim" aria-hidden="true" />
-          <span className="newsroom-photo-credit">ภาพ: {item.sourceName}</span>
-        </>
-      ) : (
-        <div className="newsroom-cover-fallback" aria-hidden="true">
-          <span className="newsroom-cover-bar" />
-          <div className="newsroom-cover-top">
-            <span className="newsroom-cover-cat">{meta.shortLabel}</span>
-            <span className="newsroom-cover-unit">ผขว.บก.บน.56</span>
-          </div>
-          <div className="newsroom-cover-main">
-            <span className="newsroom-cover-prov">
-              {item.provinces.slice(0, 2).map((p) => `จ.${p}`).join(' • ')}
-            </span>
-            <span className="newsroom-cover-source">{item.sourceName}</span>
-          </div>
-        </div>
-      )}
+    <div className={`newsroom-thumb-wrap ${variant === 'lead' ? 'is-lead' : ''}`}>
+      <img
+        src={safeImg}
+        alt=""
+        loading={variant === 'lead' ? 'eager' : 'lazy'}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className="newsroom-thumb-img"
+        onError={() => setImgFailed(true)}
+      />
+      <div className="newsroom-thumb-scrim" aria-hidden="true" />
+      <span className="newsroom-photo-credit">ภาพ: {item.sourceName}</span>
     </div>
   );
 }
@@ -388,7 +366,7 @@ export function NewsHubPage({
       };
     }
     const leadCandidate =
-      filteredItems.slice(0, 6).find((i) => Boolean(getSafeHttpsImage(i.imageUrl))) ||
+      filteredItems.slice(0, 20).find((i) => Boolean(getSafeHttpsImage(i.imageUrl))) ||
       filteredItems[0];
     const rest = filteredItems.filter((i) => i.id !== leadCandidate.id);
     return {
@@ -442,7 +420,7 @@ export function NewsHubPage({
         }`}
         style={{ '--cat-color': meta.color } as React.CSSProperties}
       >
-        <NewsThumbnail item={item} meta={meta} variant={isLead ? 'lead' : 'card'} />
+        <NewsThumbnail item={item} variant={isLead ? 'lead' : 'card'} />
 
         <div className="newsroom-card-body">
           <div className="news-card-meta-top">
