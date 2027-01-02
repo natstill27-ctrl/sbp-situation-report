@@ -203,60 +203,8 @@ export function NewsHubPage({
   }, [provinceFilter, onProvinceChange]);
 
   useEffect(() => {
-    if (requestedIsocOnly !== null && requestedIsocOnly !== undefined) {
-      setIsocOnly(requestedIsocOnly);
-      if (requestedIsocOnly && !hasDateRange && freshnessHours < 168) {
-        setFreshnessHours(168);
-      }
-      onConsumeRequestedIsocOnly?.();
-    }
-  }, [requestedIsocOnly, hasDateRange, freshnessHours, onConsumeRequestedIsocOnly]);
-
-  useEffect(() => {
     onIsocOnlyChange?.(isocOnly);
   }, [isocOnly, onIsocOnlyChange]);
-
-  const feedSummary = useMemo<SidebarNewsSummary | null>(() => {
-    if (!feed) return null;
-    const catCounts: Record<NewsCategoryId, number> = {
-      politics: 0,
-      economy: 0,
-      social: 0,
-      narcotics: 0,
-      security: 0,
-      weather: 0,
-      migrant: 0,
-    };
-    const provCounts: Record<string, number> = {};
-    for (const p of provinces) {
-      provCounts[p] = 0;
-    }
-    let isoc = 0;
-    for (const item of feed.items) {
-      catCounts[item.category] = (catCounts[item.category] || 0) + 1;
-      if (item.sourceName.includes('กอ.รมน') || item.sourceName.includes('southpeace')) {
-        isoc++;
-      }
-      for (const p of item.provinces) {
-        if (p in provCounts) {
-          provCounts[p] += 1;
-        }
-      }
-    }
-    return {
-      totalCount: feed.items.length,
-      isocCount: isoc,
-      generatedAt: feed.generatedAt,
-      categoryCounts: catCounts,
-      provinceCounts: provCounts,
-    };
-  }, [feed, provinces]);
-
-  useEffect(() => {
-    if (feedSummary) {
-      onFeedSummaryChange?.(feedSummary);
-    }
-  }, [feedSummary, onFeedSummaryChange]);
 
   const loadNews = async (opts: { preferLiveGas?: boolean; bustCache?: boolean } = {}) => {
     setLoadError('');
@@ -330,6 +278,55 @@ export function NewsHubPage({
       ).length,
     [itemsInWindow]
   );
+
+  useEffect(() => {
+    if (requestedIsocOnly !== null && requestedIsocOnly !== undefined) {
+      setIsocOnly(requestedIsocOnly);
+      if (requestedIsocOnly && !loading && isocCount === 0 && !hasDateRange && freshnessHours < 168) {
+        setFreshnessHours(168);
+      }
+      onConsumeRequestedIsocOnly?.();
+    }
+  }, [requestedIsocOnly, loading, isocCount, hasDateRange, freshnessHours, onConsumeRequestedIsocOnly]);
+
+  const feedSummary = useMemo<SidebarNewsSummary | null>(() => {
+    if (!feed) return null;
+    const provCounts: Record<string, number> = {};
+    for (const p of provinces) {
+      provCounts[p] = 0;
+    }
+    for (const item of itemsInWindow) {
+      for (const p of item.provinces) {
+        if (p in provCounts) {
+          provCounts[p] += 1;
+        }
+      }
+    }
+    const windowLabel = hasDateRange
+      ? 'กำหนดช่วงวันที่'
+      : freshnessHours === 24
+        ? 'วันนี้ (24 ชม.)'
+        : freshnessHours === 168
+          ? '7 วันล่าสุด'
+          : freshnessHours === 720
+            ? '30 วันล่าสุด'
+            : `${freshnessHours} ชม. ล่าสุด`;
+
+    return {
+      totalCount: itemsInWindow.length,
+      isocCount,
+      generatedAt: feed.generatedAt,
+      windowLabel,
+      categoryCounts: { ...categoryCounts },
+      provinceCounts: provCounts,
+    };
+  }, [feed, itemsInWindow, categoryCounts, isocCount, provinces, hasDateRange, freshnessHours]);
+
+  useEffect(() => {
+    if (feedSummary) {
+      onFeedSummaryChange?.(feedSummary);
+    }
+  }, [feedSummary, onFeedSummaryChange]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

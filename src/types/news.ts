@@ -134,6 +134,7 @@ export interface SidebarNewsSummary {
   totalCount: number;
   isocCount: number;
   generatedAt: string;
+  windowLabel?: string;
   categoryCounts: Record<NewsCategoryId, number>;
   provinceCounts: Record<string, number>;
 }

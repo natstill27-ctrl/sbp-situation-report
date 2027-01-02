@@ -367,7 +367,7 @@ export function W56Sidebar({
                 <span className="w56-unit-dot" aria-hidden="true" />
                 <span>
                   {newsSummary
-                    ? `คลังข่าว 30 วัน • ${newsSummary.totalCount} ข่าว`
+                    ? `${newsSummary.windowLabel || 'คลังข่าว 30 วัน'} • ${newsSummary.totalCount} ข่าว`
                     : '7 จว. ภาคใต้ตอนล่าง'}
                 </span>
               </span>
