@@ -155,6 +155,8 @@ export function App() {
   );
   const [activeNewsProvince, setActiveNewsProvince] = useState<string>('');
   const [requestedNewsProvince, setRequestedNewsProvince] = useState<string | null>(null);
+  const [activeMapProvince, setActiveMapProvince] = useState<string>('');
+  const [requestedMapProvince, setRequestedMapProvince] = useState<string | null>(null);
   const [activeNewsIsocOnly, setActiveNewsIsocOnly] = useState<boolean>(false);
   const [requestedNewsIsocOnly, setRequestedNewsIsocOnly] = useState<boolean | null>(null);
   const [newsSummary, setNewsSummary] = useState<SidebarNewsSummary | null>(null);
@@ -615,6 +617,12 @@ export function App() {
   };
 
   const handleSelectSidebarProvince = (province: string) => {
+    if (effectiveTab === 'unified-map') {
+      const next = activeMapProvince === province ? '' : province;
+      setRequestedMapProvince(next);
+      setActiveMapProvince(next);
+      return;
+    }
     const next = effectiveTab === 'news-hub' && activeNewsProvince === province ? '' : province;
     setRequestedNewsProvince(next);
     setActiveNewsProvince(next);
@@ -661,7 +669,7 @@ export function App() {
         onGoHome={() => handleGoHome('all')}
         activeNewsCategory={activeNewsCategory}
         onSelectNewsCategory={(cat) => handleGoHome(cat)}
-        activeNewsProvince={activeNewsProvince}
+        activeNewsProvince={effectiveTab === 'unified-map' ? activeMapProvince : activeNewsProvince}
         onSelectNewsProvince={handleSelectSidebarProvince}
         activeNewsIsocOnly={activeNewsIsocOnly}
         onToggleNewsIsoc={handleToggleSidebarIsoc}
@@ -763,6 +771,9 @@ export function App() {
                     settings={settings}
                     incidents={incidents}
                     watchAlerts={watchAlerts}
+                    requestedProvince={requestedMapProvince}
+                    onConsumeRequestedProvince={() => setRequestedMapProvince(null)}
+                    onProvinceChange={setActiveMapProvince}
                     onRefreshIncidents={
                       hasGasUrl
                         ? async () => {

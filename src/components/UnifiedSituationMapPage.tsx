@@ -32,6 +32,9 @@ interface UnifiedSituationMapPageProps {
   settings: AppSettings;
   incidents: IncidentRecord[];
   watchAlerts: WatchAlertRecord[];
+  requestedProvince?: string | null;
+  onConsumeRequestedProvince?: () => void;
+  onProvinceChange?: (province: string) => void;
   onRefreshIncidents?: () => Promise<void>;
 }
 
@@ -136,6 +139,9 @@ export function UnifiedSituationMapPage({
   settings,
   incidents,
   watchAlerts,
+  requestedProvince,
+  onConsumeRequestedProvince,
+  onProvinceChange,
   onRefreshIncidents,
 }: UnifiedSituationMapPageProps) {
   const [newsItems, setNewsItems] = useState<CuratedNewsItem[]>([]);
@@ -149,10 +155,11 @@ export function UnifiedSituationMapPage({
 
   const [provinceFilter, setProvinceFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | NewsCategoryId>('all');
-  const [timeWindowDays, setTimeWindowDays] = useState<7 | 30 | 90 | 0>(30);
+  const [timeWindowDays, setTimeWindowDays] = useState<1 | 7 | 30 | 90 | 0>(30);
   const [searchQuery, setSearchQuery] = useState('');
   const [basemap, setBasemap] = useState<BasemapType>('osm');
   const [visibleCount, setVisibleCount] = useState(20);
+  const prevProvinceRef = useRef<string>('');
 
   const provinces = useMemo(() => getTargetProvinces(), []);
   const hasGasUrl = Boolean((settings.gasFetchUrl || settings.gasWebhookUrl).trim());
@@ -311,6 +318,31 @@ export function UnifiedSituationMapPage({
   useEffect(() => {
     setVisibleCount(20);
   }, [provinceFilter, categoryFilter, timeWindowDays, searchQuery, showNewsLayer, showIpbLayer]);
+
+  useEffect(() => {
+    if (requestedProvince !== null && requestedProvince !== undefined) {
+      setProvinceFilter(requestedProvince);
+      onConsumeRequestedProvince?.();
+    }
+  }, [requestedProvince, onConsumeRequestedProvince]);
+
+  useEffect(() => {
+    onProvinceChange?.(provinceFilter);
+    const map = mapRef.current;
+    if (!map) {
+      prevProvinceRef.current = provinceFilter;
+      return;
+    }
+    if (provinceFilter) {
+      const center = getCenterOfArea(provinceFilter);
+      if (center) {
+        map.setView([center.lat, center.lng], 10, { animate: true });
+      }
+    } else if (prevProvinceRef.current) {
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true });
+    }
+    prevProvinceRef.current = provinceFilter;
+  }, [provinceFilter, onProvinceChange]);
 
   // Initialize Leaflet map once with ResizeObserver so sidebar toggle never leaves grey strips
   useEffect(() => {
@@ -568,7 +600,7 @@ export function UnifiedSituationMapPage({
             disabled={refreshing || loadingNews}
           >
             <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" />
-            <span>{refreshing ? 'กำลังอัปเดต...' : 'อัปเดตข้อมูลล่าสุด'}</span>
+            <span>{refreshing ? 'กำลังอัปเดต…' : 'อัปเดตข้อมูลล่าสุด'}</span>
           </button>
         </div>
 
@@ -639,6 +671,26 @@ export function UnifiedSituationMapPage({
           </div>
 
           <div className="unified-layer-right">
+            <div className="unified-quick-presets" role="group" aria-label="เลือกช่วงเวลาด่วนบนแผนที่">
+              {(
+                [
+                  [1, 'วันนี้'],
+                  [7, '7 วัน'],
+                  [30, '30 วัน'],
+                  [0, 'ทั้งหมด'],
+                ] as const
+              ).map(([days, label]) => (
+                <button
+                  key={days}
+                  type="button"
+                  className={`news-preset-btn ${timeWindowDays === days ? 'active' : ''}`}
+                  aria-pressed={timeWindowDays === days}
+                  onClick={() => setTimeWindowDays(days)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             {hasActiveFilter && (
               <button type="button" className="btn btn-sm btn-outline" onClick={resetFilters}>
                 <Filter size={14} aria-hidden="true" />
@@ -664,7 +716,7 @@ export function UnifiedSituationMapPage({
                 className="form-input"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="เช่น สะเดา, กอ.รมน., น้ำท่วม..."
+                placeholder="เช่น สะเดา, กอ.รมน., น้ำท่วม…"
               />
               {searchQuery && (
                 <button
@@ -726,8 +778,9 @@ export function UnifiedSituationMapPage({
               id="unified-window"
               className="form-select"
               value={timeWindowDays}
-              onChange={(e) => setTimeWindowDays(Number(e.target.value) as 7 | 30 | 90 | 0)}
+              onChange={(e) => setTimeWindowDays(Number(e.target.value) as 1 | 7 | 30 | 90 | 0)}
             >
+              <option value={1}>วันนี้ (24 ชม.)</option>
               <option value={7}>7 วันล่าสุด</option>
               <option value={30}>30 วันล่าสุด</option>
               <option value={90}>90 วันล่าสุด</option>

@@ -36,6 +36,7 @@ import { copyTextToClipboard } from '../utils/clipboard';
 import {
   buildIntelBrief5W1H,
   buildNiaProseSummary,
+  formatDailyOsintDigestForCopy,
   formatIntelBrief5W1HText,
   formatNiaSummaryForCopy,
   getSourceReliabilityCode,
@@ -148,6 +149,7 @@ export function NewsHubPage({
   const [briefView, setBriefView] = useState<'nia' | '5w1h'>('nia');
   const [copiedNewsId, setCopiedNewsId] = useState<string | null>(null);
   const [copiedLinkNewsId, setCopiedLinkNewsId] = useState<string | null>(null);
+  const [copiedDigest, setCopiedDigest] = useState(false);
   const [deepLinkHandled, setDeepLinkHandled] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'all' | NewsCategoryId>('all');
   const [isocOnly, setIsocOnly] = useState(false);
@@ -406,6 +408,41 @@ export function NewsHubPage({
       window.setTimeout(() => {
         setCopiedLinkNewsId((prev) => (prev === item.id ? null : prev));
       }, 2000);
+    }
+  };
+
+  const handleCopyDigest = async () => {
+    if (filteredItems.length === 0) return;
+    const scopeParts: string[] = [];
+    scopeParts.push(provinceFilter ? `จ.${provinceFilter}` : '7 จังหวัดภาคใต้ตอนล่าง');
+    if (categoryFilter !== 'all') {
+      scopeParts.push(`หมวด${NEWS_CATEGORY_MAP[categoryFilter].shortLabel}`);
+    }
+    if (isocOnly) {
+      scopeParts.push('เฉพาะ กอ.รมน.ภาค 4 สน.');
+    }
+    if (hasDateRange) {
+      scopeParts.push(`วันที่ ${dateFrom || 'เริ่มต้น'} ถึง ${dateTo || 'ปัจจุบัน'}`);
+    } else if (freshnessHours === 24) {
+      scopeParts.push('วันนี้ (24 ชม.)');
+    } else if (freshnessHours === 168) {
+      scopeParts.push('7 วันล่าสุด');
+    } else if (freshnessHours === 720) {
+      scopeParts.push('30 วันล่าสุด');
+    } else {
+      scopeParts.push(`${freshnessHours} ชม. ล่าสุด`);
+    }
+
+    const text = formatDailyOsintDigestForCopy(filteredItems, {
+      scopeLabel: scopeParts.join(' | '),
+      maxItems: 15,
+      portalUrl: `${window.location.origin}${window.location.pathname}`,
+      nowMs,
+    });
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopiedDigest(true);
+      window.setTimeout(() => setCopiedDigest(false), 2500);
     }
   };
 
@@ -730,6 +767,20 @@ export function NewsHubPage({
                 <span>คู่มือ</span>
               </button>
             )}
+            <button
+              type="button"
+              className={`btn btn-outline ${copiedDigest ? 'btn-copied' : ''}`}
+              onClick={handleCopyDigest}
+              disabled={filteredItems.length === 0 || loading}
+              title="คัดลอกสรุปข่าวรวมตามตัวกรองปัจจุบันสำหรับส่ง LINE"
+            >
+              {copiedDigest ? (
+                <Check size={16} aria-hidden="true" />
+              ) : (
+                <ClipboardCopy size={16} aria-hidden="true" />
+              )}
+              <span>{copiedDigest ? 'คัดลอกสรุปรวมแล้ว' : 'คัดลอกสรุปส่ง LINE'}</span>
+            </button>
             <button
               type="button"
               className="btn btn-primary"

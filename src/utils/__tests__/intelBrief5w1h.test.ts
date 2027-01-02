@@ -5,6 +5,7 @@ import {
   buildNiaProseSummary,
   cleanHeadlineForIntel,
   extractWhoActors,
+  formatDailyOsintDigestForCopy,
   formatIntelBrief5W1HText,
   formatNiaSummaryForCopy,
   getSourceReliabilityCode,
@@ -202,5 +203,71 @@ describe('5W1H Intelligence Brief Formatter (NIA Style)', () => {
     const niaMigrant = buildNiaProseSummary(migrantItem);
     expect(niaMigrant.paragraph).toContain('ตม.');
     expect(niaMigrant.paragraph).toContain('ชายแดน');
+  });
+
+  it('formats a grouped Daily OSINT Digest for LINE sharing with truncation and empty states', () => {
+    const nowMs = new Date('2027-01-02T03:00:00.000Z').getTime();
+    const emptyDigest = formatDailyOsintDigestForCopy([], {
+      scopeLabel: 'จ.สงขลา',
+      nowMs,
+    });
+    expect(emptyDigest).toContain('สรุปข่าวเปิดประจำวัน (OSINT)');
+    expect(emptyDigest).toContain('จ.สงขลา (คัดกรอง 0 ข่าว)');
+    expect(emptyDigest).toContain('ไม่พบข่าวตามเงื่อนไขที่เลือก');
+
+    const syntheticItems: CuratedNewsItem[] = [
+      {
+        id: 'SYN-E1',
+        category: 'economy',
+        title: 'ด่านศุลกากรสะเดารายงานปริมาณการค้าชายแดนเพิ่มขึ้น',
+        summary: 'ปริมาณการค้าชายแดนขยายตัว',
+        link: 'https://example.org/econ-1',
+        sourceName: 'สื่อหลักตัวอย่าง',
+        sourceTier: 'mainstream-credible',
+        publishedAt: '2027-01-02T01:00:00.000Z',
+        provinces: ['สงขลา'],
+        score: 10,
+      },
+      {
+        id: 'SYN-S1',
+        category: 'security',
+        title: 'หน่วยงานความมั่นคงชี้แจงมาตรการดูแลพื้นที่ประจำวัน',
+        summary: 'เพิ่มความเข้มงวดจุดตรวจ',
+        link: 'https://example.org/sec-1',
+        sourceName: 'หน่วยงานรัฐตัวอย่าง',
+        sourceTier: 'official-public',
+        publishedAt: '2027-01-02T02:00:00.000Z',
+        provinces: ['ปัตตานี'],
+        score: 12,
+      },
+      {
+        id: 'SYN-W1',
+        category: 'weather',
+        title: 'แจ้งเตือนฝนตกหนักบริเวณชายฝั่งอ่าวไทยตอนล่าง',
+        summary: 'เฝ้าระวังคลื่นลมแรง',
+        link: 'https://example.org/weather-1',
+        sourceName: 'สื่อท้องถิ่นตัวอย่าง',
+        sourceTier: 'local-neutral',
+        publishedAt: '2027-01-02T00:30:00.000Z',
+        provinces: ['พัทลุง'],
+        score: 9,
+      },
+    ];
+
+    const digest = formatDailyOsintDigestForCopy(syntheticItems, {
+      scopeLabel: '7 จว. | 7 วันล่าสุด',
+      maxItems: 2,
+      portalUrl: 'https://example.org/portal/',
+      nowMs,
+    });
+    expect(digest).toContain('2 ม.ค.70 | 7 จว. | 7 วันล่าสุด (คัดกรอง 3 ข่าว)');
+    expect(digest.indexOf('[ความมั่นคงและเหตุรุนแรง]')).toBeGreaterThan(-1);
+    expect(digest.indexOf('[เศรษฐกิจ]')).toBeGreaterThan(
+      digest.indexOf('[ความมั่นคงและเหตุรุนแรง]')
+    );
+    expect(digest).toContain('1. หน่วยงานความมั่นคงชี้แจงมาตรการดูแลพื้นที่ประจำวัน (จ.ปัตตานี | หน่วยงานรัฐตัวอย่าง B2)');
+    expect(digest).toContain('2. ด่านศุลกากรสะเดารายงานปริมาณการค้าชายแดนเพิ่มขึ้น (จ.สงขลา | สื่อหลักตัวอย่าง C2)');
+    expect(digest).toContain('(+อีก 1 ข่าวในระบบ)');
+    expect(digest).toContain('ดูข่าวทั้งหมดและแผนที่ 7 จังหวัด: https://example.org/portal/');
   });
 });

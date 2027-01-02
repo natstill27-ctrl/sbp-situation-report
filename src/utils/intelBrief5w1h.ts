@@ -526,3 +526,93 @@ export function formatNiaSummaryForCopy(
   }
   return lines.join('\n');
 }
+
+export interface DailyOsintDigestOptions {
+  scopeLabel?: string;
+  maxItems?: number;
+  portalUrl?: string;
+  nowMs?: number;
+}
+
+const DIGEST_CATEGORY_ORDER: NewsCategoryId[] = [
+  'security',
+  'narcotics',
+  'migrant',
+  'weather',
+  'politics',
+  'economy',
+  'social',
+];
+
+const DIGEST_CATEGORY_LABELS: Record<NewsCategoryId, string> = {
+  security: 'ความมั่นคงและเหตุรุนแรง',
+  narcotics: 'ยาเสพติด',
+  migrant: 'แรงงานต่างด้าว/หลบหนีเข้าเมือง',
+  weather: 'อากาศและภัยพิบัติ',
+  politics: 'การเมือง',
+  economy: 'เศรษฐกิจ',
+  social: 'สังคมและประชาคม',
+};
+
+/**
+ * Format a grouped Daily OSINT Digest message ready to paste into LINE or briefing chats.
+ */
+export function formatDailyOsintDigestForCopy(
+  items: CuratedNewsItem[],
+  options: DailyOsintDigestOptions = {}
+): string {
+  const maxItems = options.maxItems ?? 15;
+  const scopeLabel = (options.scopeLabel || '7 จังหวัดภาคใต้ตอนล่าง').trim();
+  const nowIso = new Date(options.nowMs ?? Date.now()).toISOString();
+  const dateLabel = formatNiaShortDate(nowIso);
+
+  const header = [
+    'สรุปข่าวเปิดประจำวัน (OSINT) แผนกการข่าว กองบังคับการกองบิน 56',
+    `ประจำวันที่ ${dateLabel} | ${scopeLabel} (คัดกรอง ${items.length} ข่าว)`,
+  ];
+
+  if (items.length === 0) {
+    return [...header, '', 'ไม่พบข่าวตามเงื่อนไขที่เลือก'].join('\n');
+  }
+
+  const limited = items.slice(0, Math.max(1, maxItems));
+  const grouped = new Map<NewsCategoryId, CuratedNewsItem[]>();
+  for (const item of limited) {
+    const bucket = grouped.get(item.category) || [];
+    bucket.push(item);
+    grouped.set(item.category, bucket);
+  }
+
+  const sections: string[] = [];
+  let seq = 1;
+  for (const catId of DIGEST_CATEGORY_ORDER) {
+    const bucket = grouped.get(catId);
+    if (!bucket || bucket.length === 0) continue;
+    const catLines = [`[${DIGEST_CATEGORY_LABELS[catId]}]`];
+    for (const item of bucket) {
+      const headline = cleanHeadlineForIntel(item.title);
+      const provText = item.provinces
+        .map((p) => (p === 'ภาคใต้ตอนล่าง' ? p : `จ.${p}`))
+        .join(', ');
+      const { code } = getSourceReliabilityCode(item.sourceTier);
+      catLines.push(`${seq}. ${headline} (${provText} | ${item.sourceName} ${code})`);
+      if (item.link) {
+        catLines.push(`   ${item.link}`);
+      }
+      seq++;
+    }
+    sections.push(catLines.join('\n'));
+  }
+
+  const footer: string[] = [];
+  if (items.length > limited.length) {
+    footer.push(`(+อีก ${items.length - limited.length} ข่าวในระบบ)`);
+  }
+  if (options.portalUrl) {
+    footer.push(`ดูข่าวทั้งหมดและแผนที่ 7 จังหวัด: ${options.portalUrl}`);
+  }
+
+  return [...header, '', sections.join('\n\n'), ...(footer.length > 0 ? ['', ...footer] : [])].join(
+    '\n'
+  );
+}

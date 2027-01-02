@@ -4964,6 +4964,13 @@ html.high-contrast .unified-layer-chip.active {
   margin-left: auto;
 }
 
+.unified-quick-presets {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
 .unified-filter-grid-4 {
   display: grid;
   grid-template-columns: 1.55fr repeat(3, minmax(0, 1fr));
