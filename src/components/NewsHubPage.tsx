@@ -139,6 +139,7 @@ export function NewsHubPage({
   const [dateTo, setDateTo] = useState('');
   const [tierFilter, setTierFilter] = useState<'' | SourceTier>('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showTransparency, setShowTransparency] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -445,30 +446,32 @@ export function NewsHubPage({
               <h3 className={`news-card-title ${isLead ? 'newsroom-lead-title' : ''}`}>
                 {nia.headline}
               </h3>
-              <p className="news-nia-meta">
-                เผยแพร่เมื่อ : {nia.publishedLabel} • แหล่งข่าว : {item.sourceName} •{' '}
+              <div className="news-meta-list">
+                <span className="news-meta-item">เผยแพร่เมื่อ {nia.publishedLabel}</span>
+                <span className="news-meta-item">แหล่งข่าว {item.sourceName}</span>
                 <span
-                  className="news-source-tier-inline"
+                  className="news-meta-item news-source-tier-inline"
                   title={`แหล่งข่าวระดับ ${reliability.code}: ${reliability.label}`}
                 >
                   {friendlyTier} ({reliability.code})
                 </span>
-              </p>
+              </div>
               <p className={`news-nia-prose ${variant === 'grid' ? 'newsroom-clamp-prose' : ''}`}>
                 {nia.paragraph}
               </p>
             </div>
           ) : (
             <div className="news-5w1h-list" aria-label="แยกหัวข้อสรุปข่าว">
-              <p className="news-nia-meta">
-                เผยแพร่เมื่อ : {nia.publishedLabel} • แหล่งข่าว : {item.sourceName} •{' '}
+              <div className="news-meta-list">
+                <span className="news-meta-item">เผยแพร่เมื่อ {nia.publishedLabel}</span>
+                <span className="news-meta-item">แหล่งข่าว {item.sourceName}</span>
                 <span
-                  className="news-source-tier-inline"
+                  className="news-meta-item news-source-tier-inline"
                   title={`แหล่งข่าวระดับ ${reliability.code}: ${reliability.label}`}
                 >
                   {friendlyTier} ({reliability.code})
                 </span>
-              </p>
+              </div>
               <div className="news-5w1h-row">
                 <span className="news-5w1h-tag tag-what">เรื่องหลัก</span>
                 <span className="news-5w1h-text strong">{brief.what}</span>
@@ -589,7 +592,7 @@ export function NewsHubPage({
               disabled={refreshing || loading}
             >
               <RefreshCw size={16} className={refreshing ? 'spin' : ''} aria-hidden="true" />
-              <span>{refreshing ? 'กำลังอัปเดต...' : 'อัปเดตข่าวล่าสุด'}</span>
+              <span>{refreshing ? 'กำลังอัปเดต…' : 'อัปเดตข่าวล่าสุด'}</span>
             </button>
           </div>
         </div>
@@ -628,7 +631,7 @@ export function NewsHubPage({
           <button
             type="button"
             className={`news-cat-tile ${categoryFilter === 'all' ? 'active' : ''}`}
-            style={{ '--cat-color': '#1d5bb8', '--cat-bg': '#e8f0fc' } as React.CSSProperties}
+            style={{ '--cat-color': 'var(--gov-navy-800)', '--cat-bg': 'var(--info-bg)' } as React.CSSProperties}
             onClick={() => setCategoryFilter('all')}
             aria-pressed={categoryFilter === 'all'}
             title="แสดงข่าวคัดกรองทั้ง 7 หมวดใน 7 จังหวัดภาคใต้ตอนล่าง"
@@ -664,7 +667,7 @@ export function NewsHubPage({
 
       {/* Unified Sleek Filter & Utility Bar */}
       <div className="gov-card news-filter-bar">
-        <div className="news-filter-controls">
+        <div className="news-filter-primary-row">
           <div className="search-box-wrap">
             <label htmlFor="news-search" className="sub-label">
               ค้นหาหัวข้อข่าว / อำเภอ / แหล่งข่าว
@@ -677,7 +680,7 @@ export function NewsHubPage({
                 className="form-input"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="เช่น กอ.รมน., หาดใหญ่, ยางพารา, ยาบ้า..."
+                placeholder="เช่น กอ.รมน., หาดใหญ่, ยางพารา, ยาบ้า…"
               />
               {searchQuery && (
                 <button
@@ -713,113 +716,148 @@ export function NewsHubPage({
             </select>
           </div>
 
-          <div>
-            <label htmlFor="news-freshness-filter" className="sub-label">
-              ช่วงเวลาย้อนหลัง
-            </label>
-            <select
-              id="news-freshness-filter"
-              className="form-select"
-              value={hasDateRange ? 'custom' : String(freshnessHours)}
-              onChange={(e) => {
-                if (e.target.value === 'custom') return;
-                handleSelectWindow(Number(e.target.value) as 24 | 48 | 72 | 168 | 720);
-              }}
-            >
-              <option value="24">24 ชั่วโมงล่าสุด (วันนี้)</option>
-              <option value="48">48 ชั่วโมงล่าสุด</option>
-              <option value="72">3 วันล่าสุด (72 ชม.)</option>
-              <option value="168">7 วันล่าสุด</option>
-              <option value="720">30 วันล่าสุด (ย้อนหลัง 30 วัน)</option>
-              {hasDateRange && <option value="custom">กำหนดช่วงวันที่เอง</option>}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="news-tier-filter" className="sub-label">
-              ระดับแหล่งข่าว
-            </label>
-            <select
-              id="news-tier-filter"
-              className="form-select"
-              value={tierFilter}
-              onChange={(e) => setTierFilter(e.target.value as '' | SourceTier)}
-            >
-              <option value="">ทุกแหล่งข่าวที่ผ่านเกณฑ์</option>
-              <option value="official-public">{SOURCE_TIER_LABELS['official-public']}</option>
-              <option value="mainstream-credible">{SOURCE_TIER_LABELS['mainstream-credible']}</option>
-              <option value="local-neutral">{SOURCE_TIER_LABELS['local-neutral']}</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="news-date-filter-row">
-          <span className="news-date-label">
-            <Calendar size={14} aria-hidden="true" />
-            <span>กรองตามวันที่:</span>
-          </span>
-          <div className="news-date-inputs">
-            <input
-              id="news-date-from"
-              type="date"
-              className="form-input news-date-input"
-              value={dateFrom}
-              max={dateTo || todayYmd}
-              aria-label="ตั้งแต่วันที่"
-              onChange={(e) => handleDateFromChange(e.target.value)}
-            />
-            <span className="news-date-sep">ถึง</span>
-            <input
-              id="news-date-to"
-              type="date"
-              className="form-input news-date-input"
-              value={dateTo}
-              min={dateFrom || undefined}
-              max={todayYmd}
-              aria-label="ถึงวันที่"
-              onChange={(e) => handleDateToChange(e.target.value)}
-            />
-            {hasDateRange && (
+          <div className="news-filter-presets-wrap">
+            <span className="sub-label">ช่วงเวลาด่วน</span>
+            <div className="news-date-presets" role="group" aria-label="เลือกช่วงวันที่ด่วน" style={{ marginLeft: 0 }}>
               <button
                 type="button"
-                className="btn btn-sm btn-outline"
-                onClick={() => {
-                  setDateFrom('');
-                  setDateTo('');
-                }}
+                className={`news-preset-btn ${!hasDateRange && freshnessHours === 24 ? 'active' : ''}`}
+                aria-pressed={!hasDateRange && freshnessHours === 24}
+                onClick={() => handleSelectWindow(24)}
               >
-                <X size={13} aria-hidden="true" />
-                <span>ล้างวันที่</span>
+                วันนี้
               </button>
-            )}
-          </div>
-          <div className="news-date-presets" role="group" aria-label="เลือกช่วงวันที่ด่วน">
-            <button
-              type="button"
-              className={`news-preset-btn ${!hasDateRange && freshnessHours === 24 ? 'active' : ''}`}
-              aria-pressed={!hasDateRange && freshnessHours === 24}
-              onClick={() => handleSelectWindow(24)}
-            >
-              วันนี้
-            </button>
-            <button
-              type="button"
-              className={`news-preset-btn ${!hasDateRange && freshnessHours === 168 ? 'active' : ''}`}
-              aria-pressed={!hasDateRange && freshnessHours === 168}
-              onClick={() => handleSelectWindow(168)}
-            >
-              7 วัน
-            </button>
-            <button
-              type="button"
-              className={`news-preset-btn ${!hasDateRange && freshnessHours === 720 ? 'active' : ''}`}
-              aria-pressed={!hasDateRange && freshnessHours === 720}
-              onClick={() => handleSelectWindow(720)}
-            >
-              30 วัน
-            </button>
+              <button
+                type="button"
+                className={`news-preset-btn ${!hasDateRange && freshnessHours === 168 ? 'active' : ''}`}
+                aria-pressed={!hasDateRange && freshnessHours === 168}
+                onClick={() => handleSelectWindow(168)}
+              >
+                7 วัน
+              </button>
+              <button
+                type="button"
+                className={`news-preset-btn ${!hasDateRange && freshnessHours === 720 ? 'active' : ''}`}
+                aria-pressed={!hasDateRange && freshnessHours === 720}
+                onClick={() => handleSelectWindow(720)}
+              >
+                30 วัน
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline news-adv-toggle"
+                aria-expanded={
+                  showAdvancedFilters ||
+                  hasDateRange ||
+                  Boolean(tierFilter) ||
+                  (freshnessHours !== 24 && freshnessHours !== 168 && freshnessHours !== 720)
+                }
+                onClick={() => setShowAdvancedFilters((prev) => !prev)}
+              >
+                <Calendar size={14} aria-hidden="true" />
+                <span>ตัวกรองขั้นสูง</span>
+                {showAdvancedFilters ||
+                hasDateRange ||
+                Boolean(tierFilter) ||
+                (freshnessHours !== 24 && freshnessHours !== 168 && freshnessHours !== 720) ? (
+                  <ChevronUp size={14} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={14} aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
+
+        {(showAdvancedFilters ||
+          hasDateRange ||
+          Boolean(tierFilter) ||
+          (freshnessHours !== 24 && freshnessHours !== 168 && freshnessHours !== 720)) && (
+          <div className="news-adv-drawer">
+            <div>
+              <label htmlFor="news-freshness-filter" className="sub-label">
+                ช่วงเวลาย้อนหลัง
+              </label>
+              <select
+                id="news-freshness-filter"
+                className="form-select"
+                value={hasDateRange ? 'custom' : String(freshnessHours)}
+                onChange={(e) => {
+                  if (e.target.value === 'custom') return;
+                  handleSelectWindow(Number(e.target.value) as 24 | 48 | 72 | 168 | 720);
+                }}
+              >
+                <option value="24">24 ชั่วโมงล่าสุด (วันนี้)</option>
+                <option value="48">48 ชั่วโมงล่าสุด</option>
+                <option value="72">3 วันล่าสุด (72 ชม.)</option>
+                <option value="168">7 วันล่าสุด</option>
+                <option value="720">30 วันล่าสุด (ย้อนหลัง 30 วัน)</option>
+                {hasDateRange && <option value="custom">กำหนดช่วงวันที่เอง</option>}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="news-tier-filter" className="sub-label">
+                ระดับแหล่งข่าว
+              </label>
+              <select
+                id="news-tier-filter"
+                className="form-select"
+                value={tierFilter}
+                onChange={(e) => setTierFilter(e.target.value as '' | SourceTier)}
+              >
+                <option value="">ทุกแหล่งข่าวที่ผ่านเกณฑ์</option>
+                <option value="official-public">{SOURCE_TIER_LABELS['official-public']}</option>
+                <option value="mainstream-credible">{SOURCE_TIER_LABELS['mainstream-credible']}</option>
+                <option value="local-neutral">{SOURCE_TIER_LABELS['local-neutral']}</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="news-date-from" className="sub-label">
+                ตั้งแต่วันที่
+              </label>
+              <input
+                id="news-date-from"
+                type="date"
+                className="form-input"
+                value={dateFrom}
+                max={dateTo || todayYmd}
+                onChange={(e) => handleDateFromChange(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="news-date-to" className="sub-label">
+                ถึงวันที่
+              </label>
+              <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                <input
+                  id="news-date-to"
+                  type="date"
+                  className="form-input"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  max={todayYmd}
+                  onChange={(e) => handleDateToChange(e.target.value)}
+                />
+                {hasDateRange && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    onClick={() => {
+                      setDateFrom('');
+                      setDateTo('');
+                    }}
+                    aria-label="ล้างช่วงวันที่"
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="news-utility-bar">
           <div className="news-utility-left">
@@ -882,7 +920,7 @@ export function NewsHubPage({
       {/* News Feed List */}
       {loading ? (
         <div className="news-skeleton-grid" role="status" aria-busy="true">
-          <span className="sr-only">กำลังโหลดและคัดกรองข่าวสารรายวัน...</span>
+          <span className="sr-only">กำลังโหลดและคัดกรองข่าวสารรายวัน…</span>
           {[0, 1, 2, 3].map((idx) => (
             <div key={idx} className="gov-card news-skeleton-card" aria-hidden="true">
               <div className="skel-line skel-sm" />
@@ -914,7 +952,6 @@ export function NewsHubPage({
             <div className="newsroom-lead-col">
               <div className="newsroom-section-rule">
                 <h3 className="newsroom-section-heading">ประเด็นเด่นประจำวัน</h3>
-                <span className="newsroom-section-kicker">FEATURED</span>
               </div>
               {leadItem && renderNewsCard(leadItem, 'lead')}
               {subLeadItems.length > 0 && (
@@ -928,7 +965,6 @@ export function NewsHubPage({
               <div className="gov-card newsroom-latest-rail">
                 <div className="newsroom-rail-header">
                   <h3 className="newsroom-rail-title">ข่าวล่าสุด 5 อันดับ</h3>
-                  <span className="newsroom-section-kicker">LATEST</span>
                 </div>
                 <ol className="newsroom-rail-list">
                   {latestFive.map((item, idx) => {
@@ -996,7 +1032,6 @@ export function NewsHubPage({
                 <h3 className="newsroom-section-heading">
                   ข่าวคัดกรองเพิ่มเติม ({archiveItems.length} ข่าว)
                 </h3>
-                <span className="newsroom-section-kicker">ARCHIVE</span>
               </div>
               <div className="newsroom-grid">
                 {archiveItems.slice(0, visibleCount).map((item) => renderNewsCard(item, 'grid'))}
@@ -1048,12 +1083,17 @@ export function NewsHubPage({
         {showTransparency && (
           <div className="news-transparency-body">
             <div className="news-5w1h-doctrine-note">
-              <strong>มาตรฐานการสรุปข่าวกรอง 5 บรรทัด (อ้างอิงหลัก BLUF + 5W1H ของสำนักข่าวกรองแห่งชาติ):</strong>{' '}
-              บรรทัดที่ 1 <code>WHAT</code> ระบุข้อเท็จจริงหลักแบบไร้คำพาดหัวหวือหวา • บรรทัดที่ 2{' '}
-              <code>WHO</code> ระบุหน่วย/บุคคลที่เกี่ยวข้อง • บรรทัดที่ 3 <code>WHERE/WHEN</code>{' '}
-              ระบุพื้นที่และห้วงเวลา พ.ศ. • บรรทัดที่ 4 <code>WHY/HOW</code> ระบุสาเหตุ/วิธีการ/ผลปฏิบัติ • บรรทัดที่ 5{' '}
-              <code>นัยข่าวกรอง</code> ประเมินผลกระทบต่อพื้นที่รับผิดชอบ บก.บน.56 พร้อมรหัสความน่าเชื่อถือ{' '}
-              <code>B2</code> (สื่อรัฐ/สาธารณะ), <code>C2</code> (สื่อหลักระดับประเทศ), <code>C3</code> (สื่อท้องถิ่นเป็นกลาง)
+              <strong>มาตรฐานการสรุปข่าวกรอง 5 บรรทัด (อ้างอิงหลัก BLUF + 5W1H ของสำนักข่าวกรองแห่งชาติ):</strong>
+              <ul className="gov-policy-list" style={{ margin: '0.45rem 0 0', paddingLeft: '1.15rem' }}>
+                <li><code>WHAT</code> ระบุข้อเท็จจริงหลักแบบไร้คำพาดหัวหวือหวา</li>
+                <li><code>WHO</code> ระบุหน่วยหรือบุคคลที่เกี่ยวข้อง</li>
+                <li><code>WHERE/WHEN</code> ระบุพื้นที่และห้วงเวลา พ.ศ.</li>
+                <li><code>WHY/HOW</code> ระบุสาเหตุ วิธีการ และผลปฏิบัติ</li>
+                <li>
+                  <code>นัยข่าวกรอง</code> ประเมินผลกระทบต่อพื้นที่รับผิดชอบ บก.บน.56 พร้อมรหัสความน่าเชื่อถือ{' '}
+                  <code>B2</code> (สื่อรัฐ/สาธารณะ), <code>C2</code> (สื่อหลักระดับประเทศ), <code>C3</code> (สื่อท้องถิ่นเป็นกลาง)
+                </li>
+              </ul>
             </div>
             <div className="news-sources-grid">
               <div>

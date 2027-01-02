@@ -1259,7 +1259,7 @@ export function IncidentFormPage({
       {newsDraft && !editingIncident && (
         <div className="inline-alert info" style={{ justifyContent: 'space-between', marginBottom: '0.85rem' }} role="status">
           <span>
-            นำเข้าข้อมูลข่าวจาก <strong>{newsDraft.sourceName}</strong> เรียบร้อย — ตรวจสอบพื้นที่/ปักหมุดเพิ่มเติมแล้วกดบันทึกได้ทันที
+            นำเข้าข้อมูลข่าวจาก <strong>{newsDraft.sourceName}</strong> เรียบร้อย: ตรวจสอบพื้นที่/ปักหมุดเพิ่มเติมแล้วกดบันทึกได้ทันที
           </span>
           {onClearNewsDraft && (
             <button type="button" className="btn-xs btn-outline" onClick={onClearNewsDraft}>
@@ -2348,7 +2348,7 @@ export function IncidentFormPage({
                   <RefreshCw size={15} aria-hidden="true" />
                   <span>
                     {regeocodingWatch
-                      ? 'กำลังดึงและตรวจข้อมูล...'
+                      ? 'กำลังดึงและตรวจข้อมูล…'
                       : 'ดึงข่าวเก่ามาจับพิกัดใหม่ & ตรวจห้วงเฝ้าระวัง'}
                   </span>
                 </button>
@@ -2358,12 +2358,12 @@ export function IncidentFormPage({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.5rem' }}>
                   <div className="inline-alert info">
                     <CheckCircle2 size={16} aria-hidden="true" />
-                    <span>
-                      ตรวจข่าวเฝ้าระวังแล้ว {watchAuditReport.checkedCount} รายการ • ปรับปรุงพื้นที่/ห้วง{' '}
-                      {watchAuditReport.updatedWatchCount} รายการ • นำเข้าจากข่าวเก่า{' '}
-                      {watchAuditReport.promotedLegacyCount} รายการ • อัปเดตพิกัดหมุด{' '}
-                      {watchAuditReport.updatedIncidentCount} จุด
-                    </span>
+                    <div className="news-meta-list" style={{ color: 'inherit' }}>
+                      <span className="news-meta-item">ตรวจข่าวเฝ้าระวังแล้ว {watchAuditReport.checkedCount} รายการ</span>
+                      <span className="news-meta-item">ปรับปรุงพื้นที่/ห้วง {watchAuditReport.updatedWatchCount} รายการ</span>
+                      <span className="news-meta-item">นำเข้าจากข่าวเก่า {watchAuditReport.promotedLegacyCount} รายการ</span>
+                      <span className="news-meta-item">อัปเดตพิกัดหมุด {watchAuditReport.updatedIncidentCount} จุด</span>
+                    </div>
                   </div>
 
                   <div className="inline-alert info" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.35rem' }}>
@@ -2401,7 +2401,7 @@ export function IncidentFormPage({
                             alignItems: 'flex-start',
                             gap: '0.5rem',
                             paddingTop: '0.35rem',
-                            borderTop: '1px solid rgba(180, 83, 9, 0.2)',
+                            borderTop: '1px solid var(--surface-warn-line)',
                           }}
                         >
                           <div style={{ fontSize: '0.84rem' }}>
@@ -2466,7 +2466,7 @@ export function IncidentFormPage({
                                   : 'พ้นห้วงแล้ว'}
                             </span>
                             <span className="cell-sub">
-                              {formatThaiDateTime(w.watchStart, { includeTime: false })} –{' '}
+                              {formatThaiDateTime(w.watchStart, { includeTime: false })} ถึง{' '}
                               {formatThaiDateTime(w.watchEnd, { includeTime: false })}
                             </span>
                           </div>

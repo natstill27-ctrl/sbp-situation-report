@@ -162,9 +162,10 @@ export function W56Sidebar({
   return (
     <>
       {mobileOpen && (
-        <div
+        <button
+          type="button"
           className="w56-sidebar-backdrop"
-          aria-hidden="true"
+          aria-label="ปิดแถบเมนูด้านข้าง"
           onClick={onCloseMobile}
         />
       )}

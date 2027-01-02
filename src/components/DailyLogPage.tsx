@@ -429,7 +429,7 @@ export function DailyLogPage({
         <div className="inline-alert warn" style={{ marginBottom: '1rem' }} role="status">
           <AlertTriangle size={16} aria-hidden="true" />
           <span>
-            ยังไม่ได้ตั้งค่าลิงก์ชีทบันทึกประจำวันแผนกในหน้า &ldquo;ตั้งค่า &amp; เชื่อมระบบ&rdquo; — รายการที่บันทึกจะเก็บไว้ในเครื่องก่อน
+            ยังไม่ได้ตั้งค่าลิงก์ชีทบันทึกประจำวันแผนกในหน้า &ldquo;ตั้งค่า &amp; เชื่อมระบบ&rdquo; (รายการที่บันทึกจะเก็บไว้ในเครื่องก่อน)
           </span>
         </div>
       )}
@@ -437,7 +437,7 @@ export function DailyLogPage({
       {!staffPin.trim() && Boolean(settings.dailyLogGasUrl?.trim()) && (
         <div className="inline-alert warn" style={{ marginBottom: '1rem' }} role="status">
           <AlertTriangle size={16} aria-hidden="true" />
-          <span>ไม่พบ PIN เจ้าหน้าที่ในเซสชันนี้ — กรุณาล็อกและปลดล็อกโหมดเจ้าหน้าที่ใหม่เพื่อซิงก์ขึ้น Google Sheet</span>
+          <span>ไม่พบ PIN เจ้าหน้าที่ในเซสชันนี้: กรุณาล็อกและปลดล็อกโหมดเจ้าหน้าที่ใหม่เพื่อซิงก์ขึ้น Google Sheet</span>
         </div>
       )}
 
@@ -772,7 +772,7 @@ export function DailyLogPage({
               style={{ width: 230, padding: '0.35rem 0.6rem' }}
               value={listSearch}
               onChange={(e) => setListSearch(e.target.value)}
-              placeholder="ค้นหาในบันทึกแผนก..."
+              placeholder="ค้นหาในบันทึกแผนก…"
               aria-label="ค้นหาในบันทึกประจำวันของแผนก"
             />
             <button type="button" className="btn btn-sm btn-outline" onClick={handleExportCsv}>

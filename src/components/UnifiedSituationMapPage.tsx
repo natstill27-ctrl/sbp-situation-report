@@ -825,8 +825,8 @@ export function UnifiedSituationMapPage({
                     <div className="unified-list-main">
                       <div className="unified-list-badges">
                         <span
-                          className="news-cat-badge"
-                          style={{ backgroundColor: pin.color, color: '#ffffff' }}
+                          className="news-cat-badge unified-pin-badge"
+                          style={{ backgroundColor: pin.color }}
                         >
                           {pin.categoryLabel}
                         </span>

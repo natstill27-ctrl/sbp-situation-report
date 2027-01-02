@@ -1005,7 +1005,7 @@ export function IpbDashboardPage({
                       checked={useMilSymbol}
                       onChange={(e) => setUseMilSymbol(e.target.checked)}
                     />
-                    <span>2525</span>
+                    <span className="tabular-nums">2525</span>
                   </label>
                 </div>
               </div>
@@ -1199,7 +1199,7 @@ export function IpbDashboardPage({
                       </button>
                     );
                   })}
-                  <div className="c2-axis-row">
+                  <div className="c2-axis-row tabular-nums">
                     <span>0</span>
                     <span>{Math.ceil(maxSeverity / 2)}</span>
                     <span>{maxSeverity}</span>
@@ -1615,7 +1615,7 @@ export function IpbDashboardPage({
                     <span className="c2-area-sev-tot">{row.total}</span>
                   </div>
                 ))}
-                <div className="c2-axis-row" style={{ marginTop: 6 }}>
+                <div className="c2-axis-row tabular-nums" style={{ marginTop: 6 }}>
                   <span>0%</span>
                   <span>50%</span>
                   <span>100%</span>

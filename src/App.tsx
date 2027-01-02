@@ -689,13 +689,13 @@ export function App() {
 
             {loading ? (
               <div className="gov-card loading-card" role="status">
-                กำลังโหลดข้อมูลระบบ...
+                กำลังโหลดข้อมูลระบบ…
               </div>
             ) : (
               <Suspense
                 fallback={
                   <div className="gov-card loading-card" role="status">
-                    กำลังโหลดหน้าจอ...
+                    กำลังโหลดหน้าจอ…
                   </div>
                 }
               >
@@ -862,7 +862,6 @@ export function App() {
             >
               <div className="gov-modal-header">
                 <div>
-                  <p className="gov-modal-kicker">การนำเข้าการตั้งค่าจากลิงก์</p>
                   <h2 id="config-import-title" className="gov-modal-title">
                     ยืนยันการเปลี่ยนการตั้งค่าเชื่อมต่อระบบ
                   </h2>

@@ -76,7 +76,6 @@ export function StaffAuthModal({
       >
         <div className="gov-modal-header">
           <div>
-            <p className="gov-modal-kicker">สิทธิ์ปฏิบัติการภายในแผนกข่าวกรอง</p>
             <h2 id="staff-auth-title" className="gov-modal-title">
               ปลดล็อกโหมดเจ้าหน้าที่ ผขว.บก.บน.56
             </h2>
@@ -115,7 +114,7 @@ export function StaffAuthModal({
                       setPin(e.target.value);
                       setError('');
                     }}
-                    placeholder="กรอกรหัสผ่านเจ้าหน้าที่..."
+                    placeholder="กรอกรหัสผ่านเจ้าหน้าที่…"
                     aria-invalid={Boolean(error)}
                   />
                 </div>
@@ -131,7 +130,7 @@ export function StaffAuthModal({
               <div className="form-actions">
                 <button type="submit" className="btn btn-primary" disabled={verifying}>
                   <ShieldCheck size={16} aria-hidden="true" />
-                  <span>{verifying ? 'กำลังตรวจสอบรหัส...' : 'ยืนยันสิทธิ์เจ้าหน้าที่'}</span>
+                  <span>{verifying ? 'กำลังตรวจสอบรหัส…' : 'ยืนยันสิทธิ์เจ้าหน้าที่'}</span>
                 </button>
                 <button type="button" className="btn btn-outline" onClick={onClose}>
                   ยกเลิก

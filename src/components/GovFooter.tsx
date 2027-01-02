@@ -168,19 +168,23 @@ export function GovFooter({ settings, staffUnlocked, onChangeTab, onOpenModal }:
                 </button>
               </li>
             </ul>
-            <p className="footer-note" style={{ marginTop: '0.45rem' }}>
-              รองรับ Chrome / Edge / Firefox / Safari รุ่นปัจจุบัน • ปฏิทินพุทธศักราช (พ.ศ.) • ไม่ใช้คุกกี้ติดตามบุคคลที่สาม
-            </p>
+            <div className="footer-note footer-meta-row" style={{ marginTop: '0.45rem' }}>
+              <span className="footer-meta-item">รองรับ Chrome / Edge / Firefox / Safari รุ่นปัจจุบัน</span>
+              <span className="footer-meta-item">ปฏิทินพุทธศักราช (พ.ศ.)</span>
+              <span className="footer-meta-item">ไม่ใช้คุกกี้ติดตามบุคคลที่สาม</span>
+            </div>
           </div>
         </div>
 
         {/* 3 & 4: Copyright & Disclaimer bar */}
         <div className="footer-bottom-bar">
-          <p>
-            &copy; พ.ศ. {thaiYear} แผนกข่าวกรอง กองบังคับการ กองบิน&#160;56 • ข้อจำกัดความรับผิดชอบ:
-            ข้อมูลข่าวสาธารณะคัดกรองเพื่อสนับสนุนการติดตามสถานการณ์ ควรตรวจยืนยันกับต้นทางก่อนอ้างอิงปฏิบัติการ
-          </p>
-          <span className="footer-std-pill">DGA Web Std 3.0 • WCAG 2.1 AA</span>
+          <div className="footer-meta-row">
+            <span className="footer-meta-item">&copy; พ.ศ. {thaiYear} แผนกข่าวกรอง กองบังคับการ กองบิน&#160;56</span>
+            <span className="footer-meta-item">
+              ข้อจำกัดความรับผิดชอบ: ข้อมูลข่าวสาธารณะคัดกรองเพื่อสนับสนุนการติดตามสถานการณ์ ควรตรวจยืนยันกับต้นทางก่อนอ้างอิงปฏิบัติการ
+            </span>
+          </div>
+          <span className="footer-std-pill">DGA Web Std 3.0 / WCAG 2.1 AA</span>
         </div>
       </div>
     </footer>

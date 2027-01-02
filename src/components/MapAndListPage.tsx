@@ -718,7 +718,7 @@ export function MapAndListPage({
                           )}
                           {isUpdating && (
                             <div className="cell-sub" style={{ color: 'var(--info)' }}>
-                              กำลังบันทึกและซิงก์...
+                              กำลังบันทึกและซิงก์…
                             </div>
                           )}
                           {item.eventCount && item.eventCount > 1 && (
