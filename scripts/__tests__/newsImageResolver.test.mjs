@@ -4,6 +4,7 @@ import {
   decodeLegacyGoogleNewsArticleId,
   enrichItemsWithImages,
   extractArticleMetaImage,
+  fetchArticleImageUrl,
   isGoogleNewsUrl,
   sanitizeArticleImageUrl,
 } from '../newsImageResolver.mjs';
@@ -291,5 +292,65 @@ describe('newsImageResolver', () => {
     expect(items[1].imageUrl).toBeUndefined();
     expect(items[2].imageUrl).toBeUndefined();
     expect(items[3].imageUrl).toBe('https://cdn.example.org/direct-ok.jpg');
+  });
+
+  it('retries fetchArticleImageUrl once on transient 5xx or timeout and extracts CMS img fallback', async () => {
+    let calls503 = 0;
+    const mock503Fetch = vi.fn(async (url) => {
+      calls503++;
+      if (calls503 === 1) {
+        return makeResponse('Service Unavailable', {
+          ok: false,
+          status: 503,
+          url: String(url),
+          headers: { 'content-type': 'text/html' },
+        });
+      }
+      return makeResponse(
+        '<meta property="og:image" content="https://cdn.example.org/recovered.jpg" />',
+        { url: String(url), headers: { 'content-type': 'text/html; charset=utf-8' } }
+      );
+    });
+    expect(
+      await fetchArticleImageUrl('https://news.example.org/retry-503', mock503Fetch, {
+        retries: 1,
+        retryDelayMs: 0,
+      })
+    ).toBe('https://cdn.example.org/recovered.jpg');
+    expect(calls503).toBe(2);
+
+    let callsErr = 0;
+    const mockErrFetch = vi.fn(async (url) => {
+      callsErr++;
+      if (callsErr === 1) throw new Error('Simulated timeout');
+      return makeResponse(
+        '<img src="/web-upload/202701/logo.png" /><img src="/web-upload/202701/event-photo.jpg" />',
+        { url: String(url), headers: { 'content-type': 'text/html' } }
+      );
+    });
+    expect(
+      await fetchArticleImageUrl('https://agency.example.org/cms-page', mockErrFetch, {
+        retries: 1,
+        retryDelayMs: 0,
+      })
+    ).toBe('https://agency.example.org/web-upload/202701/event-photo.jpg');
+    expect(callsErr).toBe(2);
+
+    // 403 should fail immediately without retrying
+    const mock403Fetch = vi.fn(async (url) =>
+      makeResponse('Forbidden', {
+        ok: false,
+        status: 403,
+        url: String(url),
+        headers: { 'content-type': 'text/html' },
+      })
+    );
+    expect(
+      await fetchArticleImageUrl('https://blocked.example.org/403', mock403Fetch, {
+        retries: 1,
+        retryDelayMs: 0,
+      })
+    ).toBe('');
+    expect(mock403Fetch).toHaveBeenCalledTimes(1);
   });
 });

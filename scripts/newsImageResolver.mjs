@@ -3,6 +3,7 @@ const BROWSER_USER_AGENT =
 
 const ACCEPT_LANGUAGE = 'th-TH,th;q=0.9,en;q=0.8';
 const FETCH_TIMEOUT_MS = 7000;
+const ARTICLE_FETCH_TIMEOUT_MS = 11_000;
 const MAX_HTML_BYTES = 4_000_000;
 
 const BLOCKED_IMAGE_HOSTS = ['news.google.com', 'lh3.googleusercontent.com'];
@@ -99,7 +100,23 @@ export function extractArticleMetaImage(html, pageUrl) {
     }
   }
 
-  for (const candidate of [...ogCandidates, ...twitterCandidates, ...linkCandidates]) {
+  const imgTagRe = /<img\b[^>]*>/gi;
+  const cmsImageCandidates = [];
+  while ((match = imgTagRe.exec(source)) !== null) {
+    const attrs = parseAttributes(match[0]);
+    const src = attrs.src || attrs['data-src'] || '';
+    if (!src) continue;
+    if (/\/(?:web-upload|wp-content\/uploads)\//i.test(src)) {
+      cmsImageCandidates.push(src);
+    }
+  }
+
+  for (const candidate of [
+    ...ogCandidates,
+    ...twitterCandidates,
+    ...linkCandidates,
+    ...cmsImageCandidates,
+  ]) {
     const sanitized = sanitizeArticleImageUrl(candidate, pageUrl);
     if (sanitized) return sanitized;
   }
@@ -226,33 +243,54 @@ export async function decodeGoogleNewsUrl(sourceUrl, fetchImpl = fetch) {
   return result.url;
 }
 
-export async function fetchArticleImageUrl(articleUrl, fetchImpl = fetch) {
+export async function fetchArticleImageUrl(articleUrl, fetchImpl = fetch, options = {}) {
   const clean = String(articleUrl || '').trim();
   if (!clean) return '';
 
-  try {
-    const res = await fetchImpl(clean, {
-      headers: {
-        'User-Agent': BROWSER_USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml',
-        'Accept-Language': ACCEPT_LANGUAGE,
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!res.ok) return '';
+  const {
+    retries = 1,
+    retryDelayMs = 400,
+    timeoutMs = ARTICLE_FETCH_TIMEOUT_MS,
+    sleepImpl = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  } = options;
 
-    const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
-    if (!contentType.includes('html')) return '';
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetchImpl(clean, {
+        headers: {
+          'User-Agent': BROWSER_USER_AGENT,
+          Accept: 'text/html,application/xhtml+xml',
+          'Accept-Language': ACCEPT_LANGUAGE,
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!res.ok) {
+        if (res.status >= 500 && attempt < retries) {
+          if (retryDelayMs > 0) await sleepImpl(retryDelayMs);
+          continue;
+        }
+        return '';
+      }
 
-    const rawLength = res.headers?.get?.('content-length');
-    if (rawLength && Number(rawLength) > MAX_HTML_BYTES) return '';
+      const contentType = String(res.headers?.get?.('content-type') || '').toLowerCase();
+      if (!contentType.includes('html')) return '';
 
-    const html = await res.text();
-    return extractArticleMetaImage(html, res.url || clean);
-  } catch {
-    return '';
+      const rawLength = res.headers?.get?.('content-length');
+      if (rawLength && Number(rawLength) > MAX_HTML_BYTES) return '';
+
+      const html = await res.text();
+      return extractArticleMetaImage(html, res.url || clean);
+    } catch {
+      if (attempt < retries) {
+        if (retryDelayMs > 0) await sleepImpl(retryDelayMs);
+        continue;
+      }
+      return '';
+    }
   }
+
+  return '';
 }
 
 export async function enrichItemsWithImages(items, options = {}) {

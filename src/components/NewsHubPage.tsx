@@ -12,6 +12,7 @@ import {
   Filter,
   Globe2,
   HelpCircle,
+  Link2,
   ListChecks,
   Newspaper,
   NotebookPen,
@@ -131,6 +132,8 @@ export function NewsHubPage({
 
   const [briefView, setBriefView] = useState<'nia' | '5w1h'>('nia');
   const [copiedNewsId, setCopiedNewsId] = useState<string | null>(null);
+  const [copiedLinkNewsId, setCopiedLinkNewsId] = useState<string | null>(null);
+  const [deepLinkHandled, setDeepLinkHandled] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'all' | NewsCategoryId>('all');
   const [isocOnly, setIsocOnly] = useState(false);
   const [provinceFilter, setProvinceFilter] = useState('');
@@ -313,6 +316,17 @@ export function NewsHubPage({
     }
   };
 
+  const handleCopyLink = async (item: CuratedNewsItem) => {
+    const deepUrl = `${window.location.origin}${window.location.pathname}?news=${encodeURIComponent(item.id)}`;
+    const ok = await copyTextToClipboard(deepUrl);
+    if (ok) {
+      setCopiedLinkNewsId(item.id);
+      window.setTimeout(() => {
+        setCopiedLinkNewsId((prev) => (prev === item.id ? null : prev));
+      }, 2000);
+    }
+  };
+
   const generatedBkkIso = toBangkokIso16(feed?.generatedAt);
   const generatedLabel = generatedBkkIso
     ? formatThaiDateTime(generatedBkkIso, { shortMonth: true })
@@ -378,6 +392,45 @@ export function NewsHubPage({
     };
   }, [filteredItems]);
 
+  useEffect(() => {
+    if (deepLinkHandled || !feed || feed.items.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const targetId = params.get('news')?.trim();
+    if (!targetId) {
+      setDeepLinkHandled(true);
+      return;
+    }
+    const exists = feed.items.some((i) => i.id === targetId);
+    if (!exists) {
+      setDeepLinkHandled(true);
+      return;
+    }
+    setCategoryFilter('all');
+    setIsocOnly(false);
+    setProvinceFilter('');
+    setTierFilter('');
+    setSearchQuery('');
+    setDateFrom('');
+    setDateTo('');
+    setFreshnessHours(720);
+    setDeepLinkHandled(true);
+
+    const archiveIdx = archiveItems.findIndex((i) => i.id === targetId);
+    if (archiveIdx >= visibleCount) {
+      setVisibleCount(archiveIdx + 6);
+    }
+    window.setTimeout(() => {
+      const el = document.getElementById(`news-card-${targetId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setHighlightedId(targetId);
+        window.setTimeout(() => {
+          setHighlightedId((prev) => (prev === targetId ? null : prev));
+        }, 2000);
+      }
+    }, 180);
+  }, [deepLinkHandled, feed, archiveItems, visibleCount]);
+
   const handleJumpToCard = (id: string) => {
     const archiveIdx = archiveItems.findIndex((i) => i.id === id);
     if (archiveIdx >= visibleCount) {
@@ -416,20 +469,17 @@ export function NewsHubPage({
       <article
         key={item.id}
         id={`news-card-${item.id}`}
+        data-cat={item.category}
         className={`gov-card news-item-card newsroom-card ${isLead ? 'newsroom-lead-card' : ''} ${
           isHighlighted ? 'newsroom-card-flash' : ''
         }`}
-        style={{ '--cat-color': meta.color } as React.CSSProperties}
       >
         <NewsThumbnail item={item} variant={isLead ? 'lead' : 'card'} />
 
         <div className="newsroom-card-body">
           <div className="news-card-meta-top">
             <div className="news-card-tags">
-              <span
-                className="news-cat-badge"
-                style={{ color: meta.color, backgroundColor: meta.bgColor }}
-              >
+              <span className="news-cat-badge" data-cat={item.category}>
                 {meta.label}
               </span>
               {item.provinces.map((p) => (
@@ -520,6 +570,19 @@ export function NewsHubPage({
                   <ClipboardCopy size={14} aria-hidden="true" />
                 )}
                 <span>{copiedNewsId === item.id ? 'คัดลอกแล้ว' : 'คัดลอกส่ง LINE'}</span>
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm btn-outline ${copiedLinkNewsId === item.id ? 'btn-copied' : ''}`}
+                onClick={() => handleCopyLink(item)}
+                title="คัดลอกลิงก์เปิดตรงไปยังข่าวนี้"
+              >
+                {copiedLinkNewsId === item.id ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : (
+                  <Link2 size={14} aria-hidden="true" />
+                )}
+                <span>{copiedLinkNewsId === item.id ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกลิงก์'}</span>
               </button>
             </div>
             {staffUnlocked && (
@@ -630,8 +693,8 @@ export function NewsHubPage({
         <div className="news-cat-strip" role="group" aria-label="ตัวกรองหมวดข่าวกรอง">
           <button
             type="button"
+            data-cat="all"
             className={`news-cat-tile ${categoryFilter === 'all' ? 'active' : ''}`}
-            style={{ '--cat-color': 'var(--gov-navy-800)', '--cat-bg': 'var(--info-bg)' } as React.CSSProperties}
             onClick={() => setCategoryFilter('all')}
             aria-pressed={categoryFilter === 'all'}
             title="แสดงข่าวคัดกรองทั้ง 7 หมวดใน 7 จังหวัดภาคใต้ตอนล่าง"
@@ -648,8 +711,8 @@ export function NewsHubPage({
               <button
                 key={cat.id}
                 type="button"
+                data-cat={cat.id}
                 className={`news-cat-tile ${active ? 'active' : ''}`}
-                style={{ '--cat-color': cat.color, '--cat-bg': cat.bgColor } as React.CSSProperties}
                 onClick={() => setCategoryFilter(active ? 'all' : cat.id)}
                 aria-pressed={active}
                 title={`${cat.label}: ${cat.description}`}

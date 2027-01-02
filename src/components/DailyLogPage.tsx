@@ -28,7 +28,7 @@ import {
   getTargetProvinces,
   lookupAreaByLatLng,
 } from '../utils/geoLookup';
-import { NEWS_CATEGORIES, NEWS_CATEGORY_MAP } from '../utils/newsCurator';
+import { NEWS_CATEGORIES } from '../utils/newsCurator';
 import { sanitizeHttpUrl } from '../utils/safeHtml';
 import {
   formatThaiDateTime,
@@ -810,7 +810,6 @@ export function DailyLogPage({
         ) : (
           <div className="unified-list">
             {filteredLogs.map((rec) => {
-              const meta = NEWS_CATEGORY_MAP[rec.category];
               const area = [
                 rec.subdistrict ? `ต.${rec.subdistrict}` : '',
                 rec.district ? `อ.${rec.district}` : '',
@@ -822,10 +821,7 @@ export function DailyLogPage({
                 <div key={rec.id} className="unified-list-row">
                   <div className="unified-list-main">
                     <div className="unified-list-badges">
-                      <span
-                        className="news-cat-badge"
-                        style={{ color: meta?.color, backgroundColor: meta?.bgColor }}
-                      >
+                      <span className="news-cat-badge" data-cat={rec.category}>
                         {DAILY_LOG_CATEGORY_TABS[rec.category]}
                       </span>
                       <span className="news-prov-chip">{area || 'ภาคใต้ตอนล่าง'}</span>

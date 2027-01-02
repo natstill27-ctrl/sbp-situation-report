@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sbp-intel-v2';
+const CACHE_NAME = 'sbp-intel-v3';
 const APP_SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './wing56-logo.jpg'];
 
 self.addEventListener('install', (event) => {
