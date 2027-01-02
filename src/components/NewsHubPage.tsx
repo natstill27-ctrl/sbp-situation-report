@@ -1009,6 +1009,18 @@ export function NewsHubPage({
             <span className="news-result-count">
               พบ <strong>{filteredItems.length}</strong> จาก {itemsInWindow.length} ข่าว
             </span>
+            {categoryFilter !== 'all' && (
+              <button
+                type="button"
+                data-cat={categoryFilter}
+                className="news-active-cat-chip"
+                onClick={() => setCategoryFilter('all')}
+                title="กดเพื่อล้างตัวกรองหมวดข่าวและดูทั้งหมด"
+              >
+                <span>หมวด: {NEWS_CATEGORY_MAP[categoryFilter].shortLabel}</span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               className={`news-cat-pill ${isocOnly ? 'active' : ''}`}

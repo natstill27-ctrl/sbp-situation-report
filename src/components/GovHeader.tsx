@@ -173,7 +173,11 @@ export function W56Sidebar({
   }
 
   const handleSelect = (tab: ActiveTab) => {
-    onChangeTab(tab);
+    if (tab === 'news-hub') {
+      onGoHome();
+    } else {
+      onChangeTab(tab);
+    }
     onCloseMobile();
   };
 

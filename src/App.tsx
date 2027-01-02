@@ -651,7 +651,7 @@ export function App() {
   };
 
   return (
-    <div className="w56-app-layout">
+    <div className={`w56-app-layout ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <a href="#main-content" className="skip-link">
         ข้ามไปยังเนื้อหาหลัก
       </a>
