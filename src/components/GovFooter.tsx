@@ -179,7 +179,7 @@ export function GovFooter({ settings, staffUnlocked, onChangeTab, onOpenModal }:
         {/* 3 & 4: Copyright & Disclaimer bar */}
         <div className="footer-bottom-bar">
           <div className="footer-meta-row">
-            <span className="footer-meta-item">&copy; พ.ศ. {thaiYear} แผนกข่าวกรอง กองบังคับการ กองบิน&#160;56</span>
+            <span className="footer-meta-item">&copy; พ.ศ. {thaiYear} แผนกการข่าว กองบังคับการกองบิน&#160;56</span>
             <span className="footer-meta-item">
               ข้อจำกัดความรับผิดชอบ: ข้อมูลข่าวสาธารณะคัดกรองเพื่อสนับสนุนการติดตามสถานการณ์ ควรตรวจยืนยันกับต้นทางก่อนอ้างอิงปฏิบัติการ
             </span>

@@ -296,9 +296,13 @@ export async function deleteWatchAlert(id: string): Promise<void> {
   }
 }
 
-const LEGACY_SYSTEM_TITLES = new Set(['ระบบรายงานสถานการณ์ 3 จังหวัดชายแดนภาคใต้']);
+const LEGACY_SYSTEM_TITLES = new Set([
+  'ระบบรายงานสถานการณ์ 3 จังหวัดชายแดนภาคใต้',
+  'ศูนย์บริการด้านการข่าวกรอง ผขว.บก.บน.56',
+]);
 const LEGACY_AGENCY_NAMES = new Set([
   'ศูนย์ข้อมูลสถานการณ์และสถิติเพื่อการวิเคราะห์ IPB (Standalone)',
+  'แผนกข่าวกรอง กองบังคับการ กองบิน 56',
 ]);
 const LEGACY_AGENCY_SUBTITLES = new Set([
   'พื้นที่รับผิดชอบ 3 จังหวัดชายแดนภาคใต้ และ 4 อำเภอ จังหวัดสงขลา',

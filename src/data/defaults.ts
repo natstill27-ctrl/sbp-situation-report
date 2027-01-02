@@ -16,8 +16,8 @@ export const DEFAULT_CATEGORIES: string[] = [
 ];
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  systemTitle: 'ศูนย์บริการด้านการข่าวกรอง ผขว.บก.บน.56',
-  agencyName: 'แผนกข่าวกรอง กองบังคับการ กองบิน 56',
+  systemTitle: 'ศูนย์บริการด้านแหล่งข่าวเปิด (OSINT)',
+  agencyName: 'แผนกการข่าว กองบังคับการกองบิน 56',
   agencySubtitle: 'พื้นที่รับผิดชอบ 7 จังหวัดภาคใต้ตอนล่าง (ตรัง พัทลุง สตูล สงขลา ปัตตานี ยะลา นราธิวาส)',
   gasWebhookUrl: '',
   gasFetchUrl: '',

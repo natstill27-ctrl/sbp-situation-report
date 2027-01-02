@@ -727,7 +727,7 @@ function buildRss2Xml(feed) {
     '<?xml-stylesheet type="text/xsl" href="./daily-news.xsl"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
-    '    <title>ศูนย์ข่าวกรองรายวัน ผขว.บก.บน.56 (7 จังหวัดภาคใต้ตอนล่าง)</title>',
+    '    <title>ศูนย์บริการด้านแหล่งข่าวเปิด (OSINT) แผนกการข่าว กองบังคับการกองบิน 56 (7 จังหวัดภาคใต้ตอนล่าง)</title>',
     `    <link>${escapeXml(siteUrl)}</link>`,
     `    <atom:link href="${escapeXml(`${siteUrl}daily-news.xml`)}" rel="self" type="application/rss+xml" />`,
     '    <description>ฟีดข่าวกรองสาธารณะคัดกรอง 7 หมวดข่าว ครอบคลุมพื้นที่รับผิดชอบ กองบิน 56 ตามมาตรฐานเว็บไซต์ภาครัฐ มสพร. 11-2566</description>',

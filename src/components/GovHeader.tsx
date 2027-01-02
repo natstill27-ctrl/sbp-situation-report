@@ -216,8 +216,8 @@ export function W56Sidebar({
             </div>
             {!collapsed && (
               <div className="w56-brand-titles">
-                <span className="w56-brand-name">ศูนย์ข่าวกรอง บน.56</span>
-                <span className="w56-brand-unit">แผนกข่าวกรอง กองบิน 56</span>
+                <span className="w56-brand-name">ศูนย์แหล่งข่าวเปิด บน.56</span>
+                <span className="w56-brand-unit">แผนกการข่าว กองบิน 56</span>
               </div>
             )}
           </button>
