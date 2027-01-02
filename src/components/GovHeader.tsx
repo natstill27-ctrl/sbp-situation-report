@@ -14,15 +14,18 @@ import {
   Moon,
   Newspaper,
   NotebookPen,
+  Rss,
   Settings,
+  ShieldCheck,
   Sun,
   Unlock,
   X,
 } from 'lucide-react';
+import { TARGET_PROVINCES } from '../data/geoMeta';
 import type { AppSettings } from '../types/incident';
-import type { NewsCategoryId } from '../types/news';
+import type { NewsCategoryId, SidebarNewsSummary } from '../types/news';
 import { NEWS_CATEGORIES } from '../utils/newsCurator';
-import { formatThaiDateTime, getBangkokYmd } from '../utils/thaiDateFormat';
+import { formatThaiDateTime, getBangkokYmd, toBangkokIso16 } from '../utils/thaiDateFormat';
 import type { ComplianceModalTab } from './GovComplianceModal';
 
 export type ActiveTab =
@@ -61,6 +64,11 @@ interface SidebarProps {
   onGoHome: () => void;
   activeNewsCategory?: 'all' | NewsCategoryId;
   onSelectNewsCategory?: (category: 'all' | NewsCategoryId) => void;
+  activeNewsProvince?: string;
+  onSelectNewsProvince?: (province: string) => void;
+  activeNewsIsocOnly?: boolean;
+  onToggleNewsIsoc?: () => void;
+  newsSummary?: SidebarNewsSummary | null;
   onOpenComplianceModal?: (modal: ComplianceModalTab) => void;
   staffUnlocked: boolean;
   onRequestStaffUnlock: () => void;
@@ -81,6 +89,11 @@ export function W56Sidebar({
   onGoHome,
   activeNewsCategory = 'all',
   onSelectNewsCategory,
+  activeNewsProvince = '',
+  onSelectNewsProvince,
+  activeNewsIsocOnly = false,
+  onToggleNewsIsoc,
+  newsSummary = null,
   onOpenComplianceModal,
   staffUnlocked,
   onRequestStaffUnlock,
@@ -109,7 +122,12 @@ export function W56Sidebar({
       id: 'intel',
       label: 'ศูนย์ข่าวสาร & สถานการณ์',
       items: [
-        { id: 'news-hub', label: 'ศูนย์ข่าวกรองรายวัน', icon: Newspaper },
+        {
+          id: 'news-hub',
+          label: 'ศูนย์ข่าวกรองรายวัน',
+          icon: Newspaper,
+          badge: newsSummary && newsSummary.totalCount > 0 ? newsSummary.totalCount : undefined,
+        },
         { id: 'unified-map', label: 'แผนที่สรุปสถานการณ์รวม', icon: Globe2 },
       ],
     },
@@ -250,18 +268,22 @@ export function W56Sidebar({
                               <button
                                 key={cat.id}
                                 type="button"
+                                data-cat={cat.id}
                                 className={`w56-subcat-item ${catActive ? 'active' : ''}`}
                                 onClick={() => {
                                   onSelectNewsCategory(catActive ? 'all' : cat.id);
                                   onCloseMobile();
                                 }}
                               >
-                                <span
-                                  className="w56-subcat-dot"
-                                  style={{ backgroundColor: cat.color }}
-                                  aria-hidden="true"
-                                />
-                                <span>{cat.shortLabel}</span>
+                                <span className="w56-subcat-left">
+                                  <span className="w56-subcat-dot" aria-hidden="true" />
+                                  <span className="w56-subcat-label">{cat.shortLabel}</span>
+                                </span>
+                                {newsSummary && (
+                                  <span className="w56-subcat-count">
+                                    {newsSummary.categoryCounts[cat.id] ?? 0}
+                                  </span>
+                                )}
                               </button>
                             );
                           })}
@@ -273,14 +295,87 @@ export function W56Sidebar({
               </div>
             </div>
           ))}
+
+          {!collapsed && (onToggleNewsIsoc || onSelectNewsProvince) && (
+            <div className="w56-nav-group">
+              <p className="w56-nav-group-label">ทางลัดพื้นที่ &amp; แหล่งข่าว</p>
+              {onToggleNewsIsoc && (
+                <button
+                  type="button"
+                  className={`w56-shortcut-isoc ${
+                    activeTab === 'news-hub' && activeNewsIsocOnly ? 'active' : ''
+                  }`}
+                  aria-pressed={activeTab === 'news-hub' && activeNewsIsocOnly}
+                  onClick={() => {
+                    onToggleNewsIsoc();
+                    onCloseMobile();
+                  }}
+                >
+                  <ShieldCheck size={15} className="w56-nav-icon" aria-hidden="true" />
+                  <span className="w56-shortcut-label">กอ.รมน.ภาค 4 สน.</span>
+                  {newsSummary && (
+                    <span className="w56-nav-badge">{newsSummary.isocCount}</span>
+                  )}
+                </button>
+              )}
+              {onSelectNewsProvince && (
+                <div className="w56-sidebar-prov-grid" role="group" aria-label="กรองข่าวรายจังหวัด">
+                  {TARGET_PROVINCES.map((prov) => {
+                    const isProvActive =
+                      activeTab === 'news-hub' && activeNewsProvince === prov;
+                    const count = newsSummary?.provinceCounts[prov];
+                    return (
+                      <button
+                        key={prov}
+                        type="button"
+                        className={`w56-sidebar-prov-chip ${isProvActive ? 'active' : ''}`}
+                        aria-pressed={isProvActive}
+                        onClick={() => {
+                          onSelectNewsProvince(prov);
+                          onCloseMobile();
+                        }}
+                      >
+                        <span className="w56-prov-chip-name">{prov}</span>
+                        {count !== undefined && (
+                          <span className="w56-prov-chip-count">{count}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         <div className="w56-sidebar-footer">
           {!collapsed && (
-            <div className="w56-sidebar-unit-meta" title={settings.agencySubtitle}>
-              <span className="w56-unit-dot" />
-              <span className="w56-unit-text">7 จว. ภาคใต้ตอนล่าง</span>
-            </div>
+            <button
+              type="button"
+              className="w56-sidebar-feed-status"
+              onClick={() => {
+                onGoHome();
+                onCloseMobile();
+              }}
+              title={`${settings.agencySubtitle} • กดเพื่อกลับหน้าหลักและล้างตัวกรอง`}
+            >
+              <span className="w56-feed-status-main">
+                <span className="w56-unit-dot" aria-hidden="true" />
+                <span>
+                  {newsSummary
+                    ? `คลังข่าว 30 วัน • ${newsSummary.totalCount} ข่าว`
+                    : '7 จว. ภาคใต้ตอนล่าง'}
+                </span>
+              </span>
+              {newsSummary?.generatedAt && (
+                <span className="w56-feed-status-time">
+                  อัปเดต{' '}
+                  {formatThaiDateTime(toBangkokIso16(newsSummary.generatedAt), {
+                    shortMonth: true,
+                  })}
+                </span>
+              )}
+            </button>
           )}
           {onOpenComplianceModal && (
             <div className={`w56-sidebar-util-row ${collapsed ? 'compact' : ''}`}>
@@ -308,8 +403,19 @@ export function W56Sidebar({
                 title="คู่มือ & คำถามที่พบบ่อย (FAQ)"
               >
                 <BookOpen size={14} aria-hidden="true" />
-                {!collapsed && <span>คู่มือ/FAQ</span>}
+                {!collapsed && <span>คู่มือ</span>}
               </button>
+              <a
+                href="./daily-news.xml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w56-sidebar-util-btn"
+                aria-label="เปิดฟีด RSS 2.0"
+                title="ฟีดข่าวกรอง RSS 2.0"
+              >
+                <Rss size={14} aria-hidden="true" />
+                {!collapsed && <span>RSS</span>}
+              </a>
             </div>
           )}
           <button

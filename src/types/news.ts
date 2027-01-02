@@ -129,3 +129,11 @@ export interface DailyLogDraft {
   reliabilityCode: string;
   entryOrigin: DailyLogOrigin;
 }
+
+export interface SidebarNewsSummary {
+  totalCount: number;
+  isocCount: number;
+  generatedAt: string;
+  categoryCounts: Record<NewsCategoryId, number>;
+  provinceCounts: Record<string, number>;
+}

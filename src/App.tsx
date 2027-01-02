@@ -18,6 +18,7 @@ import type {
   DailyLogRecord,
   NewsCategoryId,
   NewsToIncidentDraft,
+  SidebarNewsSummary,
 } from './types/news';
 import { decodeConfigHash } from './utils/configShare';
 import {
@@ -152,6 +153,11 @@ export function App() {
   const [requestedNewsCategory, setRequestedNewsCategory] = useState<'all' | NewsCategoryId | null>(
     null
   );
+  const [activeNewsProvince, setActiveNewsProvince] = useState<string>('');
+  const [requestedNewsProvince, setRequestedNewsProvince] = useState<string | null>(null);
+  const [activeNewsIsocOnly, setActiveNewsIsocOnly] = useState<boolean>(false);
+  const [requestedNewsIsocOnly, setRequestedNewsIsocOnly] = useState<boolean | null>(null);
+  const [newsSummary, setNewsSummary] = useState<SidebarNewsSummary | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem('w56_intel_sidebar_collapsed') === '1';
@@ -599,6 +605,26 @@ export function App() {
   const handleGoHome = (newsCategory: 'all' | NewsCategoryId = 'all') => {
     setRequestedNewsCategory(newsCategory);
     setActiveNewsCategory(newsCategory);
+    if (newsCategory === 'all') {
+      setRequestedNewsProvince('');
+      setActiveNewsProvince('');
+      setRequestedNewsIsocOnly(false);
+      setActiveNewsIsocOnly(false);
+    }
+    setActiveTab('news-hub');
+  };
+
+  const handleSelectSidebarProvince = (province: string) => {
+    const next = effectiveTab === 'news-hub' && activeNewsProvince === province ? '' : province;
+    setRequestedNewsProvince(next);
+    setActiveNewsProvince(next);
+    setActiveTab('news-hub');
+  };
+
+  const handleToggleSidebarIsoc = () => {
+    const next = !(effectiveTab === 'news-hub' && activeNewsIsocOnly);
+    setRequestedNewsIsocOnly(next);
+    setActiveNewsIsocOnly(next);
     setActiveTab('news-hub');
   };
 
@@ -635,6 +661,11 @@ export function App() {
         onGoHome={() => handleGoHome('all')}
         activeNewsCategory={activeNewsCategory}
         onSelectNewsCategory={(cat) => handleGoHome(cat)}
+        activeNewsProvince={activeNewsProvince}
+        onSelectNewsProvince={handleSelectSidebarProvince}
+        activeNewsIsocOnly={activeNewsIsocOnly}
+        onToggleNewsIsoc={handleToggleSidebarIsoc}
+        newsSummary={newsSummary}
         onOpenComplianceModal={(modal) => setComplianceModal(modal)}
         staffUnlocked={staffUnlocked}
         onRequestStaffUnlock={() => setStaffAuthModalOpen(true)}
@@ -706,6 +737,13 @@ export function App() {
                     requestedCategory={requestedNewsCategory}
                     onConsumeRequestedCategory={() => setRequestedNewsCategory(null)}
                     onCategoryChange={setActiveNewsCategory}
+                    requestedProvince={requestedNewsProvince}
+                    onConsumeRequestedProvince={() => setRequestedNewsProvince(null)}
+                    onProvinceChange={setActiveNewsProvince}
+                    requestedIsocOnly={requestedNewsIsocOnly}
+                    onConsumeRequestedIsocOnly={() => setRequestedNewsIsocOnly(null)}
+                    onIsocOnlyChange={setActiveNewsIsocOnly}
+                    onFeedSummaryChange={setNewsSummary}
                     onOpenUnifiedMap={() => handleSelectTab('unified-map')}
                     onOpenHelp={() => setComplianceModal('faq')}
                     onImportToDailyLog={(draft) => {

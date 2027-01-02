@@ -29,6 +29,7 @@ import type {
   DailyNewsFeed,
   NewsCategoryId,
   NewsToIncidentDraft,
+  SidebarNewsSummary,
   SourceTier,
 } from '../types/news';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -56,6 +57,13 @@ interface NewsHubPageProps {
   requestedCategory?: 'all' | NewsCategoryId | null;
   onConsumeRequestedCategory?: () => void;
   onCategoryChange?: (category: 'all' | NewsCategoryId) => void;
+  requestedProvince?: string | null;
+  onConsumeRequestedProvince?: () => void;
+  onProvinceChange?: (province: string) => void;
+  requestedIsocOnly?: boolean | null;
+  onConsumeRequestedIsocOnly?: () => void;
+  onIsocOnlyChange?: (isocOnly: boolean) => void;
+  onFeedSummaryChange?: (summary: SidebarNewsSummary) => void;
   onOpenUnifiedMap?: () => void;
   onOpenHelp?: () => void;
   onImportToDailyLog?: (draft: DailyLogDraft) => void;
@@ -120,6 +128,13 @@ export function NewsHubPage({
   requestedCategory,
   onConsumeRequestedCategory,
   onCategoryChange,
+  requestedProvince,
+  onConsumeRequestedProvince,
+  onProvinceChange,
+  requestedIsocOnly,
+  onConsumeRequestedIsocOnly,
+  onIsocOnlyChange,
+  onFeedSummaryChange,
   onOpenUnifiedMap,
   onOpenHelp,
   onImportToDailyLog,
@@ -173,6 +188,73 @@ export function NewsHubPage({
   useEffect(() => {
     onCategoryChange?.(categoryFilter);
   }, [categoryFilter, onCategoryChange]);
+
+  useEffect(() => {
+    if (requestedProvince !== null && requestedProvince !== undefined) {
+      setProvinceFilter(requestedProvince);
+      onConsumeRequestedProvince?.();
+    }
+  }, [requestedProvince, onConsumeRequestedProvince]);
+
+  useEffect(() => {
+    onProvinceChange?.(provinceFilter);
+  }, [provinceFilter, onProvinceChange]);
+
+  useEffect(() => {
+    if (requestedIsocOnly !== null && requestedIsocOnly !== undefined) {
+      setIsocOnly(requestedIsocOnly);
+      if (requestedIsocOnly && !hasDateRange && freshnessHours < 168) {
+        setFreshnessHours(168);
+      }
+      onConsumeRequestedIsocOnly?.();
+    }
+  }, [requestedIsocOnly, hasDateRange, freshnessHours, onConsumeRequestedIsocOnly]);
+
+  useEffect(() => {
+    onIsocOnlyChange?.(isocOnly);
+  }, [isocOnly, onIsocOnlyChange]);
+
+  const feedSummary = useMemo<SidebarNewsSummary | null>(() => {
+    if (!feed) return null;
+    const catCounts: Record<NewsCategoryId, number> = {
+      politics: 0,
+      economy: 0,
+      social: 0,
+      narcotics: 0,
+      security: 0,
+      weather: 0,
+      migrant: 0,
+    };
+    const provCounts: Record<string, number> = {};
+    for (const p of provinces) {
+      provCounts[p] = 0;
+    }
+    let isoc = 0;
+    for (const item of feed.items) {
+      catCounts[item.category] = (catCounts[item.category] || 0) + 1;
+      if (item.sourceName.includes('กอ.รมน') || item.sourceName.includes('southpeace')) {
+        isoc++;
+      }
+      for (const p of item.provinces) {
+        if (p in provCounts) {
+          provCounts[p] += 1;
+        }
+      }
+    }
+    return {
+      totalCount: feed.items.length,
+      isocCount: isoc,
+      generatedAt: feed.generatedAt,
+      categoryCounts: catCounts,
+      provinceCounts: provCounts,
+    };
+  }, [feed, provinces]);
+
+  useEffect(() => {
+    if (feedSummary) {
+      onFeedSummaryChange?.(feedSummary);
+    }
+  }, [feedSummary, onFeedSummaryChange]);
 
   const loadNews = async (opts: { preferLiveGas?: boolean; bustCache?: boolean } = {}) => {
     setLoadError('');
