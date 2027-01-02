@@ -267,10 +267,10 @@ export function App() {
     document.documentElement.classList.toggle('high-contrast', highContrast);
   }, [highContrast]);
 
-  // Update browser tab title when settings change
+  // Keep browser tab title aligned with official OSINT center name
   useEffect(() => {
-    document.title = `${settings.systemTitle} | มาตรฐานเว็บไซต์ภาครัฐ`;
-  }, [settings.systemTitle]);
+    document.title = 'ศูนย์บริการด้านแหล่งข่าวเปิด (OSINT) แผนกการข่าว กองบังคับการกองบิน 56';
+  }, []);
 
   const pendingSyncCount = useMemo(
     () => incidents.filter((i) => i.syncStatus !== 'synced').length,
